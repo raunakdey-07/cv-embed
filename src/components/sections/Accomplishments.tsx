@@ -1,5 +1,7 @@
 import { IconPlus, IconTrophy, IconX } from '../ui/Icons'
 import type { AccomplishmentItem } from '../../types/resume'
+import { BulletList } from './BulletList'
+import { DateRange } from './DateFields'
 
 interface AccomplishmentsSectionProps {
   accomplishments: AccomplishmentItem[]
@@ -12,18 +14,7 @@ export function AccomplishmentsSection({ accomplishments, onChange }: Accomplish
   const add = () => onChange([...accomplishments, { ...empty, bullets: [''] }])
   const remove = (index: number) => onChange(accomplishments.filter((_, itemIndex) => itemIndex !== index))
   const update = (index: number, key: keyof Omit<AccomplishmentItem, 'bullets'>, value: string) => onChange(accomplishments.map((item, itemIndex) => itemIndex === index ? { ...item, [key]: value } : item))
-  const updateBullet = (itemIndex: number, bulletIndex: number, value: string) => onChange(accomplishments.map((item, index) => {
-    if (index !== itemIndex) return item
-    const bullets = [...item.bullets]
-    bullets[bulletIndex] = value
-    return { ...item, bullets }
-  }))
-  const addBullet = (itemIndex: number) => onChange(accomplishments.map((item, index) => index === itemIndex && item.bullets.length < 3 ? { ...item, bullets: [...item.bullets, ''] } : item))
-  const removeBullet = (itemIndex: number, bulletIndex: number) => onChange(accomplishments.map((item, index) => {
-    if (index !== itemIndex) return item
-    const bullets = item.bullets.filter((_, index) => index !== bulletIndex)
-    return { ...item, bullets: bullets.length > 0 ? bullets : [''] }
-  }))
+  const updateBullets = (index: number, bullets: string[]) => onChange(accomplishments.map((item, itemIndex) => itemIndex === index ? { ...item, bullets } : item))
 
   return (
     <section className="panel">
@@ -40,19 +31,16 @@ export function AccomplishmentsSection({ accomplishments, onChange }: Accomplish
             <div className="field-grid">
               <label>Title <input name={`accomplishment-${index}-title`} value={item.title} onChange={(event) => update(index, 'title', event.target.value)} /></label>
               <label>Organization <input name={`accomplishment-${index}-organization`} value={item.organization} onChange={(event) => update(index, 'organization', event.target.value)} /></label>
-              <label>Start <input name={`accomplishment-${index}-start`} value={item.startDate} onChange={(event) => update(index, 'startDate', event.target.value)} placeholder="YYYY-MM or MMM YYYY" /></label>
-              <label>End <input name={`accomplishment-${index}-end`} value={item.endDate} onChange={(event) => update(index, 'endDate', event.target.value)} placeholder="YYYY-MM or MMM YYYY" /></label>
+              <DateRange
+                name={`accomplishment-${index}`}
+                start={item.startDate}
+                end={item.endDate}
+                onStart={(value) => update(index, 'startDate', value)}
+                onEnd={(value) => update(index, 'endDate', value)}
+              />
               <label>Location <input name={`accomplishment-${index}-location`} value={item.location} onChange={(event) => update(index, 'location', event.target.value)} /></label>
             </div>
-            <div className="bullet-group">
-              {item.bullets.map((bullet, bulletIndex) => (
-                <div className="bullet-row" key={`acc-${index}-b-${bulletIndex}`}>
-                  <textarea aria-label={`Accomplishment ${index + 1} bullet ${bulletIndex + 1}`} name={`accomplishment-${index}-bullet-${bulletIndex}`} rows={2} value={bullet} onChange={(event) => updateBullet(index, bulletIndex, event.target.value)} placeholder={`Bullet ${bulletIndex + 1}`} />
-                  <button type="button" className="bullet-dismiss" title="Remove bullet" aria-label={`Remove accomplishment ${index + 1} bullet ${bulletIndex + 1}`} onClick={() => removeBullet(index, bulletIndex)}><IconX size={10} /></button>
-                </div>
-              ))}
-              {item.bullets.length < 3 ? <button type="button" className="add-inline" onClick={() => addBullet(index)}><IconPlus size={12} /> bullet</button> : null}
-            </div>
+            <BulletList label={`Accomplishment ${index + 1}`} name={`accomplishment-${index}`} bullets={item.bullets} max={3} onChange={(bullets) => updateBullets(index, bullets)} />
           </div>
         ))}
       </div>

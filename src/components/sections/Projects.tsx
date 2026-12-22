@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { IconCode, IconPlus, IconX } from '../ui/Icons'
-import { parseTechStack } from '../../lib/utils'
+import { parseCommaList } from '../../lib/utils'
 import type { ProjectItem } from '../../types/resume'
+import { BulletList } from './BulletList'
+import { DateRange } from './DateFields'
 
 interface ProjectsSectionProps {
   projects: ProjectItem[]
@@ -29,7 +31,7 @@ function TechStackInput({ value, onCommit, name, placeholder }: { value: string[
   }
 
   const edit = (raw: string) => {
-    const next = parseTechStack(raw)
+    const next = parseCommaList(raw)
     setDraft(raw)
     setCommitted(next.join(', '))
     onCommit(next)
@@ -54,24 +56,7 @@ export function ProjectsSection({ projects, onChange }: ProjectsSectionProps) {
     onChange(projects.map((item, itemIndex) => itemIndex === index ? { ...item, techStack } : item))
   }
 
-  const updateBullet = (projectIndex: number, bulletIndex: number, value: string) => {
-    onChange(projects.map((item, itemIndex) => {
-      if (itemIndex !== projectIndex) return item
-      const bullets = [...item.bullets]
-      bullets[bulletIndex] = value
-      return { ...item, bullets }
-    }))
-  }
-  const addBullet = (projectIndex: number) => {
-    onChange(projects.map((item, itemIndex) => itemIndex === projectIndex && item.bullets.length < 3 ? { ...item, bullets: [...item.bullets, ''] } : item))
-  }
-  const removeBullet = (projectIndex: number, bulletIndex: number) => {
-    onChange(projects.map((item, itemIndex) => {
-      if (itemIndex !== projectIndex) return item
-      const bullets = item.bullets.filter((_, index) => index !== bulletIndex)
-      return { ...item, bullets: bullets.length > 0 ? bullets : [''] }
-    }))
-  }
+  const updateBullets = (index: number, bullets: string[]) => onChange(projects.map((item, itemIndex) => itemIndex === index ? { ...item, bullets } : item))
 
   return (
     <section className="panel">
@@ -90,22 +75,15 @@ export function ProjectsSection({ projects, onChange }: ProjectsSectionProps) {
               <label>Tech Stack <TechStackInput name={`project-${index}-tech`} value={item.techStack} onCommit={(techStack) => updateTech(index, techStack)} placeholder="React, Node, ..." /></label>
               <label>Project Link <input name={`project-${index}-link`} type="url" value={item.projectLink} onChange={(event) => update(index, 'projectLink', event.target.value)} placeholder="https://..." /></label>
               <label>Repo Link <input name={`project-${index}-repo`} type="url" value={item.repoLink} onChange={(event) => update(index, 'repoLink', event.target.value)} placeholder="https://github.com/..." /></label>
-              <label>Start <input name={`project-${index}-start`} value={item.startDate} onChange={(event) => update(index, 'startDate', event.target.value)} placeholder="YYYY-MM or MMM YYYY" /></label>
-              <label>End <input name={`project-${index}-end`} value={item.endDate} onChange={(event) => update(index, 'endDate', event.target.value)} placeholder="YYYY-MM or MMM YYYY" /></label>
+              <DateRange
+                name={`project-${index}`}
+                start={item.startDate}
+                end={item.endDate}
+                onStart={(value) => update(index, 'startDate', value)}
+                onEnd={(value) => update(index, 'endDate', value)}
+              />
             </div>
-            <div className="bullet-group">
-              {item.bullets.map((bullet, bulletIndex) => (
-                <div className="bullet-row" key={`proj-${index}-b-${bulletIndex}`}>
-                  <textarea aria-label={`Project ${index + 1} bullet ${bulletIndex + 1}`} name={`project-${index}-bullet-${bulletIndex}`} rows={2} value={bullet} onChange={(event) => updateBullet(index, bulletIndex, event.target.value)} placeholder={`Bullet ${bulletIndex + 1}`} />
-                  <button type="button" className="bullet-dismiss" title="Remove bullet" aria-label={`Remove project ${index + 1} bullet ${bulletIndex + 1}`} onClick={() => removeBullet(index, bulletIndex)}><IconX size={10} /></button>
-                </div>
-              ))}
-              {item.bullets.length < 3 ? (
-                <button type="button" className="add-inline" onClick={() => addBullet(index)}>
-                  <IconPlus size={12} /> bullet
-                </button>
-              ) : null}
-            </div>
+            <BulletList label={`Project ${index + 1}`} name={`project-${index}`} bullets={item.bullets} max={3} onChange={(bullets) => updateBullets(index, bullets)} />
           </div>
         ))}
       </div>

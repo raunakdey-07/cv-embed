@@ -1,5 +1,6 @@
 import { IconGraduationCap, IconPlus, IconX } from '../ui/Icons'
 import type { EducationItem } from '../../types/resume'
+import { DateRange } from './DateFields'
 
 interface EducationSectionProps {
   education: EducationItem[]
@@ -30,8 +31,13 @@ export function EducationSection({ education, onChange }: EducationSectionProps)
               <label>Degree <input name={`education-${index}-degree`} value={item.degree} onChange={(event) => update(index, 'degree', event.target.value)} /></label>
               <label>Field <input name={`education-${index}-field`} value={item.field} onChange={(event) => update(index, 'field', event.target.value)} /></label>
               <label>CGPA <input name={`education-${index}-cgpa`} value={item.cgpa} onChange={(event) => update(index, 'cgpa', event.target.value)} /></label>
-              <label>Start <input name={`education-${index}-start`} value={item.startDate} onChange={(event) => update(index, 'startDate', event.target.value)} placeholder="YYYY-MM or MMM YYYY" /></label>
-              <label>End <input name={`education-${index}-end`} value={item.endDate} onChange={(event) => update(index, 'endDate', event.target.value)} placeholder="YYYY-MM or MMM YYYY" /></label>
+              <DateRange
+                name={`education-${index}`}
+                start={item.startDate}
+                end={item.endDate}
+                onStart={(value) => update(index, 'startDate', value)}
+                onEnd={(value) => update(index, 'endDate', value)}
+              />
             </div>
             <label>Location <input name={`education-${index}-location`} value={item.location} onChange={(event) => update(index, 'location', event.target.value)} /></label>
           </div>

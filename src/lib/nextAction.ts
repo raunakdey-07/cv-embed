@@ -1,5 +1,6 @@
 export type BuilderSectionId =
   | 'basics'
+  | 'summary'
   | 'education'
   | 'experience'
   | 'projects'

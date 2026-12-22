@@ -1,5 +1,6 @@
-import { useState } from 'react'
-import { IconPlus, IconZap } from '../ui/Icons'
+import { useState, type KeyboardEvent } from 'react'
+import { parseCommaList } from '../../lib/utils'
+import { IconPlus, IconX, IconZap } from '../ui/Icons'
 import type { Skills } from '../../types/resume'
 
 interface SkillsSectionProps {
@@ -7,23 +8,32 @@ interface SkillsSectionProps {
   onChange: (next: Skills) => void
 }
 
-function SkillCategoryEditor({ title, values, onChange }: { title: string; values: string[]; onChange: (v: string[]) => void }) {
+function SkillCategoryEditor({ title, placeholder, values, onChange }: { title: string; placeholder: string; values: string[]; onChange: (v: string[]) => void }) {
   const [draft, setDraft] = useState('')
 
   const add = () => {
-    const s = draft.trim()
-    if (!s) return
-    onChange([...values, s])
+    const known = new Set(values.map((value) => value.toLowerCase()))
+    const added: string[] = []
+    for (const skill of parseCommaList(draft)) {
+      if (known.has(skill.toLowerCase())) continue
+      known.add(skill.toLowerCase())
+      added.push(skill)
+    }
+    if (added.length > 0) onChange([...values, ...added])
     setDraft('')
   }
 
-  const onKey = (e: React.KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); add() } }
+  const onKey = (event: KeyboardEvent) => {
+    if (event.key !== 'Enter') return
+    event.preventDefault()
+    add()
+  }
 
   return (
     <div className="card skill-category">
-      <h4 className="skill-cat-title">{title}</h4>
+      <h3 className="skill-cat-title">{title}</h3>
       <div className="skill-input-row">
-        <input aria-label={`Add ${title.toLowerCase()}`} name={`skill-${title.toLowerCase()}`} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={onKey} placeholder={`Add ${title.toLowerCase()} (press Enter)`} />
+        <input aria-label={`Add ${title.toLowerCase()}`} name={`skill-${title.toLowerCase()}`} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={onKey} onBlur={add} placeholder={placeholder} />
         <button type="button" className="ghost-add" title={`Add ${title.toLowerCase()}`} aria-label={`Add ${title.toLowerCase()}`} onClick={add}><IconPlus size={12} /></button>
       </div>
       {values.length > 0 ? (
@@ -31,7 +41,7 @@ function SkillCategoryEditor({ title, values, onChange }: { title: string; value
           {values.map((s, i) => (
             <span className="chip" key={`${title}-${i}`}>
               {s}
-              <button type="button" aria-label={`Remove ${s}`} onClick={() => onChange(values.filter((_, j) => j !== i))}>×</button>
+              <button type="button" aria-label={`Remove ${s}`} onClick={() => onChange(values.filter((_, j) => j !== i))}><IconX size={10} /></button>
             </span>
           ))}
         </div>
@@ -51,10 +61,10 @@ export function SkillsSection({ skills, onChange }: SkillsSectionProps) {
         <span className="count-badge">{total}</span>
       </div>
       <div className="field-stack">
-        <SkillCategoryEditor title="Languages" values={skills.languages} onChange={(languages) => onChange({ ...skills, languages })} />
-        <SkillCategoryEditor title="Frameworks" values={skills.frameworks} onChange={(frameworks) => onChange({ ...skills, frameworks })} />
-        <SkillCategoryEditor title="Tools" values={skills.tools} onChange={(tools) => onChange({ ...skills, tools })} />
-        <SkillCategoryEditor title="Other" values={skills.other} onChange={(other) => onChange({ ...skills, other })} />
+        <SkillCategoryEditor title="Languages" placeholder="Python, SQL, Go" values={skills.languages} onChange={(languages) => onChange({ ...skills, languages })} />
+        <SkillCategoryEditor title="Frameworks" placeholder="React, PyTorch" values={skills.frameworks} onChange={(frameworks) => onChange({ ...skills, frameworks })} />
+        <SkillCategoryEditor title="Tools" placeholder="Docker, Git" values={skills.tools} onChange={(tools) => onChange({ ...skills, tools })} />
+        <SkillCategoryEditor title="Other" placeholder="Forecasting, public speaking" values={skills.other} onChange={(other) => onChange({ ...skills, other })} />
       </div>
     </section>
   )

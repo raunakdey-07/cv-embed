@@ -16,6 +16,7 @@ const FIREFOX_SUITE = [
   'tech-stack-input.spec.ts',
   'accessibility-basics.spec.ts',
   'builder-qol.spec.ts',
+  'forms.spec.ts',
   'order-sync.spec.ts',
   'summary-nav.spec.ts',
   'pane-transition.spec.ts',

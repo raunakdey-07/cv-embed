@@ -1,3 +1,4 @@
+import { parseDateParts } from './dates'
 import { resumeSchema } from '../schema/resumeSchema'
 import {
   createDefaultDocumentOptions,
@@ -9,21 +10,6 @@ import {
   type ResumeSectionKey,
   type TemplateName,
 } from '../types/resume'
-
-const MONTH_NAMES = new Map([
-  ['jan', 0],
-  ['feb', 1],
-  ['mar', 2],
-  ['apr', 3],
-  ['may', 4],
-  ['jun', 5],
-  ['jul', 6],
-  ['aug', 7],
-  ['sep', 8],
-  ['oct', 9],
-  ['nov', 10],
-  ['dec', 11],
-])
 
 /**
  * Limit on the encoded text in a link, which is a third longer than the JSON it
@@ -171,6 +157,7 @@ function normalizeDocumentOptions(value: unknown, data: UnknownRecord): Document
   }
 }
 
+/** Splits typed or pasted text such as "Go, Postgres" into its entries. */
 export function parseCommaList(value: string): string[] {
   return value
     .split(',')
@@ -189,42 +176,6 @@ export function createResumeId(): string {
 
 export type DateStyle = 'range' | 'compact' | 'short' | 'numeric' | 'iso'
 
-interface DateParts {
-  year: number
-  monthIndex: number
-}
-
-function parseDateParts(value: string): DateParts | null {
-  const raw = value.trim()
-  const yearMonth = raw.match(/^(\d{4})-(\d{2})$/)
-  if (yearMonth) {
-    const year = Number(yearMonth[1])
-    const monthIndex = Number(yearMonth[2]) - 1
-    return year >= 1 && monthIndex >= 0 && monthIndex <= 11 ? { year, monthIndex } : null
-  }
-
-  const yearMonthName = raw.match(/^([A-Za-z]{3,9})\s+(\d{4})$/)
-  if (yearMonthName) {
-    const monthIndex = MONTH_NAMES.get(yearMonthName[1].slice(0, 3).toLowerCase())
-    const year = Number(yearMonthName[2])
-    return monthIndex !== undefined && year >= 1 ? { year, monthIndex } : null
-  }
-
-  const fullDate = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/)
-  if (fullDate) {
-    const year = Number(fullDate[1])
-    const monthIndex = Number(fullDate[2]) - 1
-    const day = Number(fullDate[3])
-    if (year < 1 || monthIndex < 0 || monthIndex > 11 || day < 1) return null
-    const date = new Date(Date.UTC(year, monthIndex, day))
-    return date.getUTCFullYear() === year && date.getUTCMonth() === monthIndex && date.getUTCDate() === day
-      ? { year, monthIndex }
-      : null
-  }
-
-  return null
-}
-
 function formatDateToken(value: string, style: DateStyle = 'range'): string {
   const raw = value.trim()
   if (!raw) return ''
@@ -233,6 +184,7 @@ function formatDateToken(value: string, style: DateStyle = 'range'): string {
   if (!parts) return raw
 
   const { year, monthIndex } = parts
+  if (monthIndex === null) return String(year)
   const date = new Date(Date.UTC(year, monthIndex, 1))
   switch (style) {
     case 'short':
@@ -490,9 +442,4 @@ export function normalizeResume(data: unknown): Resume {
   }
 
   return resumeSchema.parse(normalized)
-}
-
-/** Splits a free-text comma separated list such as the project tech stack. */
-export function parseTechStack(value: string): string[] {
-  return value.split(',').map((item) => item.trim()).filter(Boolean)
 }

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { IconPlus, IconUser, IconX } from '../ui/Icons'
 import type { ResumeBasics } from '../../types/resume'
 import type { DocumentOptions } from '../../types/resume'
@@ -9,9 +10,16 @@ interface BasicsSectionProps {
   onChange: (next: ResumeBasics) => void
 }
 
-const LINK_LABEL_OPTIONS = ['LinkedIn', 'GitHub', 'Portfolio', 'LeetCode', 'HackerRank', 'X', 'Other']
+const KNOWN_LABELS = ['LinkedIn', 'GitHub', 'Portfolio', 'LeetCode', 'HackerRank', 'X']
 
 export function BasicsSection({ basics, linkDisplay, onLinkDisplayChange, onChange }: BasicsSectionProps) {
+  // Which rows are typing their own label. It cannot be worked out from the text:
+  // "X-ray lab" passes through "X", which is also a choice in the menu.
+  const [customRows, setCustomRows] = useState<boolean[]>([])
+  const setCustom = (index: number, custom: boolean) => {
+    setCustomRows((rows) => basics.links.map((_, row) => (row === index ? custom : rows[row] ?? false)))
+  }
+
   const updateLink = (index: number, key: 'label' | 'url', value: string) => {
     const links = basics.links.map((link, linkIndex) =>
       linkIndex === index ? { ...link, [key]: value } : link,
@@ -29,7 +37,8 @@ export function BasicsSection({ basics, linkDisplay, onLinkDisplayChange, onChan
 
   const removeLink = (index: number) => {
     const next = basics.links.filter((_, linkIndex) => linkIndex !== index)
-    onChange({ ...basics, links: next.length > 0 ? next : [{ label: '', url: '' }] })
+    setCustomRows((rows) => rows.filter((_, row) => row !== index))
+    onChange({ ...basics, links: next.length > 0 ? next : [{ label: 'LinkedIn', url: '' }] })
   }
 
   return (
@@ -79,8 +88,7 @@ export function BasicsSection({ basics, linkDisplay, onLinkDisplayChange, onChan
       </div>
       <div className="field-stack">
         {basics.links.map((link, index) => {
-          const hasKnownLabel = !!link.label && LINK_LABEL_OPTIONS.includes(link.label)
-          const showCustomLabel = link.label === 'Other' || (!!link.label && !LINK_LABEL_OPTIONS.includes(link.label))
+          const isCustom = customRows[index] || !KNOWN_LABELS.includes(link.label)
           return (
             <div className="card" key={`link-${index}`}>
               <button type="button" className="card-close" title="Remove link" aria-label={`Remove link ${index + 1}`} onClick={() => removeLink(index)}><IconX size={12} /></button>
@@ -90,10 +98,14 @@ export function BasicsSection({ basics, linkDisplay, onLinkDisplayChange, onChan
                   <select
                     name={`link-${index}-label`}
                     aria-label={`Link ${index + 1} label`}
-                    value={showCustomLabel ? 'Other' : hasKnownLabel ? link.label : 'LinkedIn'}
-                    onChange={(e) => updateLink(index, 'label', e.target.value === 'Other' ? 'Other' : e.target.value)}
+                    value={isCustom ? 'Other' : link.label}
+                    onChange={(e) => {
+                      const custom = e.target.value === 'Other'
+                      setCustom(index, custom)
+                      updateLink(index, 'label', custom ? '' : e.target.value)
+                    }}
                   >
-                    {LINK_LABEL_OPTIONS.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
+                    {[...KNOWN_LABELS, 'Other'].map((option) => <option key={option}>{option}</option>)}
                   </select>
                 </label>
                 <label>
@@ -101,11 +113,23 @@ export function BasicsSection({ basics, linkDisplay, onLinkDisplayChange, onChan
                   <input name={`link-${index}-url`} aria-label={`Link ${index + 1} URL`} type="url" value={link.url} onChange={(e) => updateLink(index, 'url', e.target.value)} placeholder="https://..." />
                 </label>
               </div>
-              {showCustomLabel ? (
-                <label>
-                  Custom Label
-                  <input name={`link-${index}-custom-label`} value={link.label === 'Other' ? '' : link.label} onChange={(e) => updateLink(index, 'label', e.target.value)} placeholder="e.g. Portfolio" />
-                </label>
+              {isCustom ? (
+                <div className="field">
+                  <label>
+                    Custom label
+                    <input
+                      name={`link-${index}-custom-label`}
+                      value={link.label}
+                      onChange={(e) => {
+                        setCustom(index, true)
+                        updateLink(index, 'label', e.target.value)
+                      }}
+                      placeholder="e.g. Research page"
+                      aria-describedby={`link-${index}-custom-note`}
+                    />
+                  </label>
+                  <p id={`link-${index}-custom-note`} className="field-hint">Empty shows the full address</p>
+                </div>
               ) : null}
             </div>
           )

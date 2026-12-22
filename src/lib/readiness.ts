@@ -1,6 +1,8 @@
 import type { BuilderSectionId } from './nextAction'
 import type { Resume } from '../types/resume'
 
+export type Readiness = ReturnType<typeof measureReadiness>
+
 /** How much of the CV is filled in, and the first essential part that is not. */
 export function measureReadiness(resume: Resume) {
   const hasText = (value: string) => value.trim().length > 0

@@ -10,7 +10,7 @@ import {
   formatSingleDate,
   getResumeDataFromUrl,
   normalizeResume,
-  parseTechStack,
+  parseCommaList,
   ResumeDataError,
   withUpdatedTimestamp,
 } from './utils'
@@ -210,24 +210,24 @@ describe('date formatting', () => {
 
 describe('tech stack parsing', () => {
   it('keeps comma separated values as distinct entries', () => {
-    expect(parseTechStack('Go, Postgres, Kafka')).toEqual(['Go', 'Postgres', 'Kafka'])
+    expect(parseCommaList('Go, Postgres, Kafka')).toEqual(['Go', 'Postgres', 'Kafka'])
   })
 
   it('tolerates repeated, leading, and trailing commas', () => {
-    expect(parseTechStack(',Go,,Postgres,')).toEqual(['Go', 'Postgres'])
+    expect(parseCommaList(',Go,,Postgres,')).toEqual(['Go', 'Postgres'])
   })
 
   it('trims surrounding whitespace', () => {
-    expect(parseTechStack('  React ,  Node  ')).toEqual(['React', 'Node'])
+    expect(parseCommaList('  React ,  Node  ')).toEqual(['React', 'Node'])
   })
 
   it('preserves duplicates so the user decides to remove them', () => {
-    expect(parseTechStack('Go, Go')).toEqual(['Go', 'Go'])
+    expect(parseCommaList('Go, Go')).toEqual(['Go', 'Go'])
   })
 
   it('treats an empty field as no technologies', () => {
-    expect(parseTechStack('')).toEqual([])
-    expect(parseTechStack('   ')).toEqual([])
-    expect(parseTechStack(',,')).toEqual([])
+    expect(parseCommaList('')).toEqual([])
+    expect(parseCommaList('   ')).toEqual([])
+    expect(parseCommaList(',,')).toEqual([])
   })
 })

@@ -24,6 +24,13 @@ number; see [`docs/RELEASING.md`](docs/RELEASING.md).
 - Size works at every density, and the SDK's `theme.fontScale` works at all.
 - PDF and Word match the preview: heading case, link colours, bold skill names.
 - A CV with an empty job title or school no longer prints "Role" or "Institution".
+- "Fix next" works on a new CV, and goes to the exact field that is wrong.
+- Custom link labels can start with a menu choice, such as "X-ray lab".
+- Skills are kept when you leave the box, split on commas, and never repeated.
+- Dates that cannot be read, or end before they start, are pointed out next to
+  the field. `2024` and `06/2024` are read too.
+- Long bullets are never cut off, and iPhones no longer zoom in on them.
+- Field outlines are visible, and no interface text is smaller than 11 px.
 - Printing the builder or an embed prints the CV instead of the editor.
 
 ### Changed

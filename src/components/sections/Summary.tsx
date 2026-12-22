@@ -1,3 +1,4 @@
+import { AutoTextarea } from '../ui/AutoTextarea'
 import { IconFileText } from '../ui/Icons'
 
 interface SummarySectionProps {
@@ -14,7 +15,7 @@ export function SummarySection({ summary, onChange }: SummarySectionProps) {
       </div>
       <label>
         Professional summary
-        <textarea
+        <AutoTextarea
           name="summary"
           rows={4}
           value={summary}

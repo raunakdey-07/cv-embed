@@ -1,5 +1,6 @@
 import { IconAward, IconPlus, IconX } from '../ui/Icons'
 import type { CertificationItem } from '../../types/resume'
+import { SingleDate } from './DateFields'
 
 interface CertificationsSectionProps {
   certifications: CertificationItem[]
@@ -28,7 +29,7 @@ export function CertificationsSection({ certifications, onChange }: Certificatio
             <div className="field-grid">
               <label>Title <input name={`certification-${index}-title`} value={item.title} onChange={(event) => update(index, 'title', event.target.value)} /></label>
               <label>Issuer <input name={`certification-${index}-issuer`} value={item.issuer} onChange={(event) => update(index, 'issuer', event.target.value)} /></label>
-              <label>Date <input name={`certification-${index}-date`} value={item.date} onChange={(event) => update(index, 'date', event.target.value)} placeholder="YYYY-MM or MMM YYYY" /></label>
+              <SingleDate name={`certification-${index}-date`} value={item.date} onChange={(value) => update(index, 'date', value)} />
               <label>Credential ID <input name={`certification-${index}-id`} value={item.credentialId} onChange={(event) => update(index, 'credentialId', event.target.value)} /></label>
               <label>Credential URL <input name={`certification-${index}-url`} type="url" value={item.credentialUrl} onChange={(event) => update(index, 'credentialUrl', event.target.value)} placeholder="https://..." /></label>
             </div>

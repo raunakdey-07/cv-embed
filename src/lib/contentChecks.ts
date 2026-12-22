@@ -118,7 +118,8 @@ export function isBlankResume(resume: Resume): boolean {
     resume.basics.phone,
     resume.basics.location,
     resume.basics.summary,
-    ...resume.basics.links.flatMap((link) => [link.label, link.url]),
+    // A label with no address is only the menu's first choice.
+    ...resume.basics.links.map((link) => link.url),
   ]
 
   const education = resume.education.flatMap((item) => [item.institution, item.degree, item.field, item.cgpa, item.startDate, item.endDate, item.location])

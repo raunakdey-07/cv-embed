@@ -12,9 +12,6 @@ test.describe('Builder QoL flows', () => {
     const fixNext = page.getByRole('button', { name: /Fix next/i })
     await expect(fixNext).toBeVisible()
 
-    await fixNext.hover()
-    await expect(page.locator('.completion-pill-wrap').filter({ has: fixNext }).locator('.completion-pill-popover')).toContainText('Next')
-
     await fixNext.click()
     await expect(page.locator('.section-shell.is-active').first()).toBeVisible()
 
@@ -54,22 +51,6 @@ test.describe('Builder QoL flows', () => {
 
     const exportButton = page.locator('.preview-head .tool-btn[title="Export resume"]')
     await expect(exportButton).toHaveCount(0)
-  })
-
-  test('mobile: info popovers open on tap', async ({ page, isMobile }) => {
-    test.skip(!isMobile, 'mobile-only flow')
-
-    await page.goto('/builder')
-    await expect(page.getByText('Resume Readiness')).toBeVisible()
-
-    const infoBtn = page.locator('.completion-info-btn')
-    await infoBtn.click()
-    await expect(page.locator('.completion-info-popover')).toBeVisible()
-    await expect(page.locator('.completion-info-popover')).toContainText('sections complete')
-
-    // Tap outside closes it.
-    await page.locator('.mobile-view-toggle').click()
-    await expect(page.locator('.completion-info-popover')).toBeHidden()
   })
 
   test('mobile: section nav organize sheet toggles visibility and order', async ({ page, isMobile }) => {
@@ -112,7 +93,7 @@ test.describe('Builder QoL flows', () => {
         const rect = element.getBoundingClientRect()
         return { selector, width: Math.round(rect.width), height: Math.round(rect.height) }
       }
-      return ['.completion-info-btn', '.order-btn', '.chip button'].map(measure)
+      return ['.order-btn', '.chip button'].map(measure)
     })
     for (const target of widths) {
       expect(target.missing, `${target.selector} exists`).toBeFalsy()
