@@ -1,4 +1,4 @@
-import { IconPlus, IconTrophy, IconX } from '../ui/Icons'
+import { IconPlus, IconX } from '../ui/Icons'
 import type { AccomplishmentItem } from '../../types/resume'
 import { BulletList } from './BulletList'
 import { DateRange } from './DateFields'
@@ -19,7 +19,6 @@ export function AccomplishmentsSection({ accomplishments, onChange }: Accomplish
   return (
     <section className="panel">
       <div className="section-head">
-        <IconTrophy size={16} />
         <h2 className="section-title">Accomplishments</h2>
         <span className="count-badge">{accomplishments.length}</span>
         <button type="button" className="ghost-add" title="Add accomplishment" aria-label="Add accomplishment" onClick={add}><IconPlus size={14} /></button>

@@ -52,7 +52,7 @@ test('fresh CV shows the five core sections as empty and scores zero', async ({ 
   })
 
   await page.goto('/builder')
-  await expect(page.getByText('Resume Readiness')).toBeVisible()
+  await expect(page.locator('.completion-strip')).toBeVisible()
   await expect(page.locator('.completion-value')).toHaveText('0%')
   await expect(page.getByText('Add your name and contact details to begin.')).toBeVisible()
 
@@ -70,7 +70,7 @@ test('fresh CV shows the five core sections as empty and scores zero', async ({ 
   if (isMobile) {
     await page.getByRole('button', { name: 'Preview' }).click()
   }
-  await expect(page.getByText('Quality: 0/100')).toBeVisible()
+  await expect(page.locator('.preview-empty')).toHaveText('Your CV appears here as you type.')
   // Unmeasured: the pill is absent entirely, not a placeholder.
   await expect(page.locator('.page-indicator')).toHaveCount(0)
   await page.waitForTimeout(1500)
@@ -88,7 +88,7 @@ test('an empty CV refuses to export rather than producing a document with a plac
   })
 
   await page.goto('/builder')
-  await expect(page.getByText('Resume Readiness')).toBeVisible()
+  await expect(page.locator('.completion-strip')).toBeVisible()
   await page.locator('.tool-btn[title="Export resume"]').click()
   await page.locator('.export-dropdown').waitFor({ state: 'visible' })
 
@@ -117,7 +117,7 @@ test('a CV with real content still exports', async ({ page, isMobile }) => {
     sessionStorage.setItem('cvembed:draft', JSON.stringify(value))
   }, resumeWith())
   await page.goto('/builder')
-  await expect(page.getByText('Resume Readiness')).toBeVisible()
+  await expect(page.locator('.completion-strip')).toBeVisible()
 
   await page.locator('.tool-btn[title="Export resume"]').click()
   await page.locator('.export-dropdown').waitFor({ state: 'visible' })
@@ -138,7 +138,7 @@ test('the link badge counts real links, not the empty placeholder row', async ({
   }, seeded)
 
   await page.goto('/builder')
-  await expect(page.getByText('Resume Readiness')).toBeVisible()
+  await expect(page.locator('.completion-strip')).toBeVisible()
   await expect(page.locator('#section-basics .count-badge')).toHaveText('2')
 
   // Removing one link leaves a real one behind.
@@ -160,7 +160,7 @@ test('a link that is not a URL is reported to the user', async ({ page }) => {
   }, seeded)
 
   await page.goto('/builder')
-  await expect(page.getByText('Resume Readiness')).toBeVisible()
+  await expect(page.locator('.completion-strip')).toBeVisible()
 
   // The issue is surfaced in the quality summary rather than silently dropped.
   await expect(page.getByRole('button', { name: /^Fix next: / })).toBeVisible()
@@ -179,7 +179,7 @@ test('an unreadable saved draft is preserved instead of being overwritten', asyn
   }, corrupt)
 
   await page.goto('/builder')
-  await expect(page.getByText('Resume Readiness')).toBeVisible()
+  await expect(page.locator('.completion-strip')).toBeVisible()
 
   // The user is told rather than silently shown an empty CV.
   await expect(page.getByText(/saved CV could not be read/i)).toBeVisible()
@@ -201,7 +201,7 @@ test('a partially written draft that normalizes cleanly still loads', async ({ p
   }, JSON.stringify(partial))
 
   await page.goto('/builder')
-  await expect(page.getByText('Resume Readiness')).toBeVisible()
+  await expect(page.locator('.completion-strip')).toBeVisible()
   await expect(page.locator('input[name="name"]')).toHaveValue('Recovered User')
   const quarantined = await page.evaluate(() => localStorage.getItem('cvembed:draft:unreadable'))
   expect(quarantined).toBeNull()
@@ -212,7 +212,7 @@ test('a valid draft still loads and is not quarantined', async ({ page }) => {
     localStorage.setItem('cvembed:draft', JSON.stringify(value))
   }, resumeWith())
   await page.goto('/builder')
-  await expect(page.getByText('Resume Readiness')).toBeVisible()
+  await expect(page.locator('.completion-strip')).toBeVisible()
 
   await expect(page.locator('input[name="name"]')).toHaveValue('Page Count User')
   const quarantined = await page.evaluate(() => localStorage.getItem('cvembed:draft:unreadable'))
@@ -225,7 +225,7 @@ test('builder reflows without page-level horizontal scrolling', async ({ page })
   for (const width of [280, 320, 375, 768, 1024]) {
     await page.setViewportSize({ width, height: 800 })
     await page.goto('/builder')
-    await expect(page.getByText('Resume Readiness')).toBeVisible()
+    await expect(page.locator('.completion-strip')).toBeVisible()
     await page.evaluate(() => document.fonts.ready)
     const widths = await page.evaluate(() => ({
       docClient: document.documentElement.clientWidth,
@@ -317,7 +317,7 @@ test('an unmeasured page count is never shown as a placeholder or a fake one', a
   }, resumeWith())
 
   await page.goto('/builder')
-  await expect(page.getByText('Resume Readiness')).toBeVisible()
+  await expect(page.locator('.completion-strip')).toBeVisible()
   if (isMobile) {
     // The preview header only exists once the preview pane is active.
     await page.getByRole('button', { name: 'Preview' }).click()
@@ -333,7 +333,7 @@ test('an unmeasured page count is never shown as a placeholder or a fake one', a
   // A persisted resume with no stored measurement must also stay unmeasured
   // after a reload rather than inheriting a value from the previous visit.
   await page.reload()
-  await expect(page.getByText('Resume Readiness')).toBeVisible()
+  await expect(page.locator('.completion-strip')).toBeVisible()
   if (isMobile) {
     await page.getByRole('button', { name: 'Preview' }).click()
     await expect(page.locator('.preview-head')).toBeVisible()

@@ -121,32 +121,17 @@ for (const width of [390, 768]) {
   })
 }
 
-test('fields have an outline that can be seen, and no text is tiny', async ({ page }) => {
+test('only the field in use has an outline, and no text is tiny', async ({ page }) => {
   await page.goto(builderLink(sampleResume()))
-  await field(page, 'name').waitFor()
-  const { ratios, tiny } = await page.evaluate(() => {
-    const luminance = (rgb: string) => {
-      const [r, g, b] = rgb.match(/[\d.]+/g)!.slice(0, 3).map((value) => {
-        const channel = Number(value) / 255
-        return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
-      })
-      return 0.2126 * r + 0.7152 * g + 0.0722 * b
-    }
-    const contrast = (a: string, b: string) => {
-      const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x)
-      return (light + 0.05) / (dark + 0.05)
-    }
-    const style = getComputedStyle(document.querySelector('input[name="name"]')!)
-    const panel = getComputedStyle(document.querySelector('#section-basics .panel')!).backgroundColor
-    const card = getComputedStyle(document.querySelector('.card')!).backgroundColor
-    return {
-      ratios: [style.backgroundColor, panel, card].map((background) => contrast(style.borderTopColor, background)),
-      tiny: [...document.querySelectorAll('.app-shell *')]
-        .filter((element) => !element.closest('.resume-template') && [...element.childNodes].some((node) => node.nodeType === 3 && node.textContent!.trim()))
-        .filter((element) => Number.parseFloat(getComputedStyle(element).fontSize) < 11)
-        .map((element) => element.className),
-    }
-  })
-  for (const ratio of ratios) expect(ratio).toBeGreaterThanOrEqual(3)
+  const name = field(page, 'name')
+  await expect(name).toHaveCSS('outline-style', 'none')
+  await expect(name).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)')
+  await name.focus()
+  await expect(name).toHaveCSS('outline-style', 'solid')
+
+  const tiny = await page.evaluate(() => [...document.querySelectorAll('.app-shell *')]
+    .filter((element) => !element.closest('.resume-template') && [...element.childNodes].some((node) => node.nodeType === 3 && node.textContent!.trim()))
+    .filter((element) => Number.parseFloat(getComputedStyle(element).fontSize) < 11)
+    .map((element) => element.className))
   expect(tiny).toEqual([])
 })

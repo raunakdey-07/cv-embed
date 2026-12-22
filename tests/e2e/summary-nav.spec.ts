@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 
 test('summary nav tab scrolls to the section and moves focus into it', async ({ page }) => {
   await page.goto('/builder')
-  await expect(page.getByText('Resume Readiness')).toBeVisible()
+  await expect(page.locator('.completion-strip')).toBeVisible()
 
   const summaryTab = page.locator('.nav-tab', { hasText: 'Summary' })
   await expect(summaryTab).toBeVisible()

@@ -1,0 +1,319 @@
+/* The CV itself: in the preview, in an embed and in print. Always light. */
+
+.resume-template {
+  --primary: #111;
+  position: relative;
+  z-index: 1;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 22px;
+  color: #111;
+  box-shadow: 0 0 40px rgba(0, 0, 0, 0.25);
+}
+
+.resume-template.font-satoshi         { font-family: 'Bricolage Grotesque', system-ui, sans-serif; }
+.resume-template.font-clash           { font-family: 'Syne', system-ui, sans-serif; }
+.resume-template.font-spacegrotesk    { font-family: 'Azeret Mono', monospace; }
+.resume-template.font-instrumentserif { font-family: 'Instrument Serif', Georgia, serif; }
+.resume-template.font-inter           { font-family: 'Bricolage Grotesque', system-ui, sans-serif; }
+.resume-template.font-helvetica       { font-family: Helvetica, Arial, sans-serif; }
+.resume-template.font-times           { font-family: 'Times New Roman', Times, serif; }
+
+.resume-template h1 {
+  margin: 0;
+  font-size: 2.15em;
+  color: var(--primary);
+  letter-spacing: -0.02em;
+}
+
+.resume-template h2 {
+  margin: 0 0 5px;
+  font-size: 1em;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--primary);
+}
+
+.resume-template.heading-bold h2    { text-transform: none; letter-spacing: normal; border-bottom: 0; }
+.resume-template.heading-minimal h2 { text-transform: none; letter-spacing: normal; font-size: 0.92em; }
+.resume-template.heading-rule h2    { border-bottom: 1px solid #dfe4ea; padding-bottom: 3px; }
+
+/* Size sets a number and nothing else does, so it means the same at every
+   density. An embed can scale it, and headings are in em so they follow. */
+.resume-template { font-size: calc(var(--cv-size, 13px) * var(--embed-font-scale, 1)); }
+.resume-template.text-small  { --cv-size: 12px; }
+.resume-template.text-normal { --cv-size: 13px; }
+.resume-template.text-large  { --cv-size: 14px; }
+
+.resume-template.line-tight   { line-height: 1.2; }
+.resume-template.line-normal  { line-height: 1.4; }
+.resume-template.line-relaxed { line-height: 1.6; }
+
+.resume-template.template-compact {
+  padding: 18px;
+}
+
+.resume-template.template-compact .resume-compact-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  text-align: left;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e6e9f2;
+}
+
+.resume-template.template-compact .resume-compact-header-main {
+  display: grid;
+  gap: 4px;
+}
+
+.resume-template.template-compact .resume-compact-header .link-row {
+  justify-content: flex-start;
+}
+
+.resume-template.header-center.template-compact .resume-compact-header {
+  text-align: center;
+  justify-items: center;
+}
+
+.resume-template.header-center.template-compact .resume-compact-header .link-row {
+  justify-content: center;
+}
+
+.resume-template.template-compact .resume-compact-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.resume-template.template-compact .resume-compact-column {
+  display: grid;
+  gap: 10px;
+}
+
+.resume-template.template-compact section {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.resume-template.template-compact h1 {
+  font-size: 1.85em;
+}
+
+.resume-template.template-compact h2 {
+  font-size: 0.92em;
+  margin-bottom: 4px;
+}
+
+.resume-template.template-compact p,
+.resume-template.template-compact li {
+  margin: 2px 0;
+}
+
+.resume-template.template-compact .resume-row {
+  column-gap: 8px;
+}
+
+.resume-header p  { margin: 3px 0; color: #374151; }
+.resume-header    { text-align: center; }
+.resume-template.header-left .resume-header { text-align: left; align-items: flex-start; }
+.resume-template.header-left .link-row      { justify-content: flex-start; }
+.link-row         { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+
+.resume-template a {
+  color: var(--primary);
+  overflow-wrap: anywhere;
+}
+
+.resume-template section { margin-top: 14px; border-top: 1px solid #e6e9f2; padding-top: 8px; }
+.resume-template p       { margin: 3px 0; }
+.resume-row              { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 10px; min-width: 0; }
+/* The date keeps its own line when the column is too narrow for both. It used to
+   shrink without wrapping, and ran off the paper. */
+.resume-row > :first-child { flex: 1 1 14em; min-width: 0; }
+.resume-row > .resume-row-meta { flex: none; max-width: 100%; white-space: nowrap; color: #4b5563; }
+.resume-template,
+.resume-template p,
+.resume-template li,
+.resume-template a,
+.resume-item,
+.resume-row > div { overflow-wrap: anywhere; }
+.resume-template ul      { margin: 5px 0; padding-left: 18px; list-style: none; }
+.resume-template li      { margin: 2px 0; }
+.resume-skill-grid       { display: grid; gap: 3px; }
+.resume-template.density-compact {
+  padding: 16px;
+}
+
+.resume-template.density-compact h1 {
+  font-size: 1.85em;
+}
+
+.resume-template.density-compact section {
+  margin-top: 10px;
+  padding-top: 6px;
+}
+
+.resume-template.density-compact .resume-row {
+  column-gap: 6px;
+}
+
+.resume-template.density-compact p,
+.resume-template.density-compact li {
+  margin: 2px 0;
+}
+
+.resume-template.density-relaxed {
+  padding: 28px;
+}
+
+.resume-template.density-relaxed h1 {
+  font-size: 2.3em;
+}
+
+.resume-template.density-relaxed section {
+  margin-top: 16px;
+  padding-top: 10px;
+}
+
+.resume-template.density-relaxed .resume-row {
+  column-gap: 12px;
+}
+
+.resume-template.density-relaxed p,
+.resume-template.density-relaxed li {
+  margin: 4px 0;
+}
+
+/* A narrow sheet: dates go under their title. */
+@media (max-width: 640px) {
+  .resume-template {
+    padding: 14px;
+  }
+
+  .resume-template h1 {
+    font-size: 1.85em;
+  }
+
+  .resume-template .resume-row {
+    flex-direction: column;
+    align-items: flex-start;
+    row-gap: 2px;
+  }
+
+  .resume-template .resume-row > :first-child {
+    flex: none;
+  }
+
+  .resume-template .resume-row > .resume-row-meta {
+    white-space: normal;
+  }
+
+  .resume-template.template-compact .resume-compact-header,
+  .resume-template.template-compact .resume-compact-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* An embed is a sheet of paper on someone else's page. The builder's dark desk
+   stays behind: only the paper, its thin border and the link below it show. */
+html:has(.embed-shell),
+html:has(.embed-shell) body {
+  background: transparent;
+  color-scheme: light;
+}
+
+.app-main.embed-host {
+  max-width: none;
+  padding: 0;
+}
+
+.embed-host > .panel:not(.embed-guidance):not(.embed-debug) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.embed-host .resume-template {
+  border-color: #e6e9f2;
+  border-radius: var(--embed-radius, var(--r-lg));
+  box-shadow: none;
+}
+
+.embed-host .link-button {
+  border-color: #6b7280;
+  background: #ffffff;
+  color: #1f2937;
+}
+
+.embed-host .link-button:hover {
+  background: #f3f4f6;
+  color: #111827;
+}
+
+.embed-guidance,
+.embed-debug {
+  display: grid;
+  gap: 4px;
+  padding: 9px 11px;
+  background: var(--surface-2);
+  border-color: var(--border);
+}
+
+.embed-guidance strong,
+.embed-debug strong {
+  font-family: 'Azeret Mono', monospace;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-2);
+}
+
+.embed-guidance p,
+.embed-debug p {
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+/* The builder adds .print-sheet while the browser prints, because on a phone or a
+   narrow page the preview may not be on screen at all. */
+.print-sheet { display: none; }
+
+@media print {
+  @page { size: A4; margin: 14mm; }
+
+  html,
+  body {
+    background: #ffffff;
+    color-scheme: light;
+  }
+
+  .app-shell,
+  .app-main,
+  .print-sheet { display: block; max-width: none; padding: 0; }
+
+  .skip-link,
+  .app-header,
+  .two-pane > :not(.print-sheet),
+  .embed-host .link-button,
+  .embed-guidance,
+  .embed-debug { display: none; }
+
+  .resume-template {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .resume-template h2 { break-after: avoid; }
+  .resume-template li,
+  .resume-row,
+  .resume-item { break-inside: avoid; }
+}

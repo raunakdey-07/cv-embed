@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { IconPlus, IconUser, IconX } from '../ui/Icons'
+import { IconPlus, IconX } from '../ui/Icons'
 import type { ResumeBasics } from '../../types/resume'
 import type { DocumentOptions } from '../../types/resume'
 
@@ -44,7 +44,6 @@ export function BasicsSection({ basics, linkDisplay, onLinkDisplayChange, onChan
   return (
     <section className="panel">
       <div className="section-head">
-        <IconUser size={16} />
         <h2 className="section-title">Basics</h2>
       </div>
       <div className="field-grid">

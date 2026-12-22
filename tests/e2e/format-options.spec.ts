@@ -4,7 +4,7 @@ test('format sheet: template switch and header alignment flow to preview', async
   test.skip(isMobile, 'desktop-only flow (preview pane is toggle-based on mobile)')
 
   await page.goto('/builder')
-  await expect(page.getByText('Resume Readiness')).toBeVisible()
+  await expect(page.locator('.completion-strip')).toBeVisible()
 
   // Open the format dropdown via the paintbrush button.
   await page.locator('.format-btn').click()

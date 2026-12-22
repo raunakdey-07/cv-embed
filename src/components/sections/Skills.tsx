@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent } from 'react'
 import { parseCommaList } from '../../lib/utils'
-import { IconPlus, IconX, IconZap } from '../ui/Icons'
+import { IconPlus, IconX } from '../ui/Icons'
 import type { Skills } from '../../types/resume'
 
 interface SkillsSectionProps {
@@ -56,7 +56,6 @@ export function SkillsSection({ skills, onChange }: SkillsSectionProps) {
   return (
     <section className="panel">
       <div className="section-head">
-        <IconZap size={16} />
         <h2 className="section-title">Skills</h2>
         <span className="count-badge">{total}</span>
       </div>

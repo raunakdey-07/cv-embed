@@ -4,7 +4,7 @@ test('mobile pane switch animates (fade + rise)', async ({ page, isMobile }) => 
   test.skip(!isMobile, 'mobile-only flow')
 
   await page.goto('/builder')
-  await expect(page.getByText('Resume Readiness')).toBeVisible()
+  await expect(page.locator('.completion-strip')).toBeVisible()
 
   const previewTab = page.locator('.mobile-view-toggle').getByRole('button', { name: 'Preview' })
   await previewTab.click()

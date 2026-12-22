@@ -30,10 +30,25 @@ export const embedLink = (resume: Resume, query = '') => `/embed/portable${query
 
 /** Exports from the builder and returns the file's bytes. */
 export async function exportFile(page: Page, format: 'PDF' | 'DOCX' | 'JSON'): Promise<Buffer> {
-  const preview = page.getByRole('button', { name: 'Preview', exact: true })
-  if (await preview.isVisible()) await preview.click()
   await page.getByRole('button', { name: 'Export resume' }).click()
   const download = page.waitForEvent('download')
   await page.locator('.export-dropdown').getByRole('button', { name: format }).click()
   return readFile(await (await download).path())
+}
+
+/** Resolves once nothing has scrolled for half a second, so a smooth scroll is over. */
+export function scrollingStopped(page: Page): Promise<void> {
+  return page.evaluate(() => new Promise<void>((resolve) => {
+    const positions = () => [window.scrollY, ...[...document.querySelectorAll('body *')].map((element) => element.scrollTop)].join()
+    let last = positions()
+    let still = 0
+    const timer = setInterval(() => {
+      const now = positions()
+      still = now === last ? still + 1 : 0
+      last = now
+      if (still < 10) return
+      clearInterval(timer)
+      resolve()
+    }, 50)
+  }))
 }

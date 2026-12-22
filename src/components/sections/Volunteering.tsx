@@ -1,4 +1,4 @@
-import { IconFlag, IconPlus, IconX } from '../ui/Icons'
+import { IconPlus, IconX } from '../ui/Icons'
 import type { VolunteeringItem } from '../../types/resume'
 import { BulletList } from './BulletList'
 import { DateRange } from './DateFields'
@@ -19,7 +19,6 @@ export function VolunteeringSection({ volunteering, onChange }: VolunteeringSect
   return (
     <section className="panel">
       <div className="section-head">
-        <IconFlag size={16} />
         <h2 className="section-title">Volunteering</h2>
         <span className="count-badge">{volunteering.length}</span>
         <button type="button" className="ghost-add" title="Add volunteering" aria-label="Add volunteering" onClick={add}><IconPlus size={14} /></button>

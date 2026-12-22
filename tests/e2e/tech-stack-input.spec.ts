@@ -70,7 +70,7 @@ test.describe('comma separated list editing', () => {
     }, resumeWith())
 
     await page.goto('/builder')
-    await expect(page.getByText('Resume Readiness')).toBeVisible()
+    await expect(page.locator('.completion-strip')).toBeVisible()
     await page.locator('.nav-tab', { hasText: 'Projects' }).click()
 
     const field = page.locator('input[name="project-0-tech"]')
@@ -88,7 +88,7 @@ test.describe('comma separated list editing', () => {
     }, resumeWith())
 
     await page.goto('/builder')
-    await expect(page.getByText('Resume Readiness')).toBeVisible()
+    await expect(page.locator('.completion-strip')).toBeVisible()
     await page.locator('.nav-tab', { hasText: 'Projects' }).click()
 
     const field = page.locator('input[name="project-0-tech"]')
@@ -111,7 +111,7 @@ test.describe('comma separated list editing', () => {
     }, resumeWith())
 
     await page.goto('/builder')
-    await expect(page.getByText('Resume Readiness')).toBeVisible()
+    await expect(page.locator('.completion-strip')).toBeVisible()
     await page.locator('.nav-tab', { hasText: 'Projects' }).click()
 
     const field = page.locator('input[name="project-0-tech"]')
@@ -131,7 +131,7 @@ test.describe('comma separated list editing', () => {
     }, resumeWith())
 
     await page.goto('/builder')
-    await expect(page.getByText('Resume Readiness')).toBeVisible()
+    await expect(page.locator('.completion-strip')).toBeVisible()
     await page.locator('.nav-tab', { hasText: 'Projects' }).click()
 
     const field = page.locator('input[name="project-0-tech"]')

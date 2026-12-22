@@ -1,0 +1,243 @@
+/* Sections of the form, and everything people type in.
+
+   One box per section. Inside it, space and thin lines do the grouping, and a field
+   is a soft shape. Only the field in use has an outline. */
+
+.section-shell { scroll-margin-top: calc(var(--header-h) + 62px); outline: none; }
+/* Keeps whatever has focus clear of the bars that stay on screen. Set here and not
+   on the page, which would also move it for the buttons inside those bars. */
+.section-shell :is(input, textarea, select, button) {
+  scroll-margin: calc(var(--header-h) + 80px) 0 calc(var(--bar-h) + 24px);
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.section-title {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-title);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.section-head.sub { margin: 20px 0 10px; }
+.section-head.sub .section-title { font-size: 13px; }
+
+.section-empty {
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.count-badge { font-size: 12px; color: var(--text-3); }
+
+.ghost-add {
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r);
+  color: var(--accent);
+}
+
+.ghost-add:hover { background: var(--accent-dim); }
+
+.card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.card + .card {
+  margin-top: 8px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.card-close,
+.bullet-dismiss {
+  justify-content: center;
+  border-radius: var(--r-sm);
+  color: var(--text-3);
+  opacity: 0;
+  transition: opacity 0.12s, color 0.12s, background 0.12s;
+}
+
+.card-close { position: absolute; top: -6px; right: -6px; z-index: 2; width: 24px; height: 24px; }
+.card + .card .card-close { top: 12px; }
+.bullet-dismiss { flex-shrink: 0; width: 24px; height: 24px; margin-top: 5px; }
+
+.card:hover .card-close,
+.bullet-row:hover .bullet-dismiss,
+.card-close:focus-visible,
+.bullet-dismiss:focus-visible { opacity: 1; }
+.card-close:hover,
+.bullet-dismiss:hover { color: var(--red); background: var(--red-dim); }
+
+/* ── Fields ── */
+
+label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+input,
+textarea,
+select {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 12px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--text);
+  background-color: var(--field);
+  /* Invisible, except in the high contrast mode of an operating system. */
+  border: 1px solid transparent;
+  border-radius: 7px;
+}
+
+input:hover,
+textarea:hover,
+select:hover { background-color: var(--field-hover); }
+
+input:focus,
+textarea:focus,
+select:focus {
+  background-color: var(--field-focus);
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+input::placeholder,
+textarea::placeholder { color: var(--text-3); }
+
+input[type='checkbox'] { width: 17px; height: 17px; flex-shrink: 0; accent-color: var(--accent); }
+input[type='color'] { height: 36px; padding: 3px; cursor: pointer; }
+select {
+  appearance: none;
+  padding-right: 32px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%238a90a3' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 1.5 4.5 4.5 4.5-4.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  cursor: pointer;
+}
+textarea { resize: vertical; }
+
+.auto-textarea {
+  field-sizing: content;
+  line-height: 1.45;
+  resize: none;
+}
+
+.field { display: grid; align-content: start; gap: 3px; min-width: 0; }
+
+.field-hint,
+.field-problem,
+.field-help { font-size: 12px; line-height: 1.4; color: var(--text-3); }
+.field-problem { color: var(--orange); }
+.field-help { margin-top: 10px; color: var(--text-2); }
+
+.field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; }
+.field-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+
+.check-row,
+.order-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 34px;
+  font-size: 14px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.inline-select-wrap { display: inline-flex; align-items: center; gap: 8px; }
+.inline-select { width: auto; padding: 6px 30px 6px 10px; font-size: 13px; }
+
+/* ── Bullets ── */
+
+.bullet-group {
+  display: grid;
+  /* Not auto, which would grow to fit the longest bullet on one line. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.bullet-row { display: flex; align-items: flex-start; gap: 4px; }
+
+.add-inline {
+  justify-self: start;
+  gap: 5px;
+  min-height: 30px;
+  padding: 0 8px;
+  border-radius: var(--r-sm);
+  font-size: 13px;
+  color: var(--accent);
+}
+
+.add-inline:hover { background: var(--accent-dim); }
+
+/* ── Skills ── */
+
+.skill-cat-title { font-size: 13px; font-weight: 500; color: var(--text-2); }
+.skill-input-row { display: flex; align-items: center; gap: 4px; }
+.chip-list { display: flex; flex-wrap: wrap; gap: 5px; }
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  font-size: 13px;
+}
+
+/* The hit area reaches into the chip's own padding, so the target is 24px without
+   making the chip taller, and the mark sits in the middle of it. */
+.chip button {
+  justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
+  margin: -6px -8px -6px -4px;
+  color: var(--text-3);
+}
+
+.chip button:hover { color: var(--red); }
+
+/* ── Touch ── */
+
+/* Safari on iPhone zooms the page when a field under 16px gets focus. The :not()
+   raises this above the sizes set for single kinds of field. */
+@media (max-width: 900px), (pointer: coarse) {
+  input:not(#\0),
+  textarea:not(#\0),
+  select:not(#\0) { font-size: 16px; }
+
+  .card-close,
+  .bullet-dismiss { opacity: 1; width: 40px; height: 40px; }
+  .card-close { top: -12px; right: -12px; }
+  .card + .card .card-close { top: 8px; }
+  .bullet-dismiss { margin: 0 -6px 0 -2px; }
+  .ghost-add { width: 40px; height: 40px; margin: -6px 0; }
+  .add-inline { min-height: 40px; }
+  .chip { padding: 7px 11px; }
+  .chip button { min-width: 32px; min-height: 32px; margin: -8px -10px -8px -6px; }
+}
+
+@media (max-width: 640px) {
+  .panel { padding: 16px 14px; }
+  /* One field per row, except the two short dates. */
+  .field-grid > label { grid-column: 1 / -1; }
+}

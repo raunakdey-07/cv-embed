@@ -57,7 +57,7 @@ test('embed CTA hands the visible resume to the builder', async ({ page, context
   await page.goto('/builder')
 
   await page.locator('.header-embed-btn').click()
-  await page.locator('.embed-preset-select').selectOption('portfolio')
+  await page.locator('input[name="embed-builder-link"]').check()
   const href = await page.locator('a[aria-label="Open embed URL"]').getAttribute('href')
   expect(href).toBeTruthy()
 

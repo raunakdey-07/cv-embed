@@ -29,6 +29,14 @@ export function ReadinessStrip({ readiness, validation, nextSection, isEmpty, on
     warnings.length > 0 ? count(warnings.length, 'warning') : '',
   ].filter(Boolean).join(', ')
 
+  if (!next) {
+    return (
+      <div className="completion-strip">
+        <p className="completion-done"><IconCheck size={13} /> Nothing left to fix. Read the PDF once before you send it.</p>
+      </div>
+    )
+  }
+
   return (
     <div className="completion-strip">
       <div className="completion-head">
@@ -40,22 +48,18 @@ export function ReadinessStrip({ readiness, validation, nextSection, isEmpty, on
       <div className="completion-track" aria-hidden>
         <span className="completion-fill" style={{ width: `${readiness.percent}%` }} />
       </div>
-      {next ? (
-        <div className="completion-next">
-          <button
-            type="button"
-            className={`fix-next ${errors.length > 0 ? 'error' : 'warn'}`}
-            title="Ctrl/Cmd+Shift+J"
-            onClick={onFixNext}
-          >
-            <IconAlertTriangle size={13} />
-            <span>Fix next: {next}</span>
-          </button>
-          {totals ? <span className="completion-totals">{totals}</span> : null}
-        </div>
-      ) : (
-        <p className="completion-done"><IconCheck size={13} /> Nothing left to fix. Read the PDF once before you send it.</p>
-      )}
+      <div className="completion-next">
+        <button
+          type="button"
+          className={`fix-next ${errors.length > 0 ? 'error' : 'warn'}`}
+          title="Ctrl/Cmd+Shift+J"
+          onClick={onFixNext}
+        >
+          <IconAlertTriangle size={13} />
+          <span>Fix next: {next}</span>
+        </button>
+        {totals ? <span className="completion-totals">{totals}</span> : null}
+      </div>
       {isEmpty ? <p className="completion-empty-note">Add your name and contact details to begin.</p> : null}
     </div>
   )

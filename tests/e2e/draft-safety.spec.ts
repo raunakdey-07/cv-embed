@@ -65,10 +65,10 @@ test('a full storage is reported and a reload keeps the latest edits', async ({ 
     }
   })
   await nameField(page).fill('An hour of work')
-  if (await page.getByRole('group', { name: 'Builder view' }).isVisible()) {
-    await page.getByRole('button', { name: 'Preview', exact: true }).click()
-  }
   await expect(page.locator('.save-indicator')).toContainText('Saved in this tab only')
+  const download = page.waitForEvent('download')
+  await page.getByRole('alert').getByRole('button', { name: 'Download backup' }).click()
+  expect((await download).suggestedFilename()).toBe('An hour of work.json')
 
   await page.reload()
   await expect(nameField(page)).toHaveValue('An hour of work')

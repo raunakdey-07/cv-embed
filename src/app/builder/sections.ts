@@ -8,7 +8,6 @@ export type SectionId =
 /** Tab names. Some are shorter than the section's own title. */
 export const SECTION_NAV: { id: SectionId; label: string }[] = [
   { id: 'basics', label: 'Basics' },
-  { id: 'document-options', label: 'Format' },
   { id: 'summary', label: 'Summary' },
   { id: 'education', label: 'Education' },
   { id: 'experience', label: 'Experience' },

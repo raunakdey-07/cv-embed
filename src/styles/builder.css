@@ -1,0 +1,543 @@
+/* The editor: header controls, readiness, tabs, sheets, preview, messages. */
+
+.two-pane {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.left-pane {
+  display: grid;
+  /* Not auto, which would grow to fit every tab on one line. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+
+/* The preview stays while the form scrolls: that is the whole point of a live
+   preview. A CV taller than the window scrolls inside its own pane. */
+.right-pane {
+  position: sticky;
+  top: calc(var(--header-h) + 10px);
+  max-height: calc(100vh - var(--header-h) - 20px);
+  max-height: calc(100dvh - var(--header-h) - 20px);
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-float) transparent;
+}
+
+.right-pane.panel { padding: 4px 0 0; background: none; border-radius: 0; }
+
+.preview-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.resume-preview-canvas { position: relative; }
+.resume-preview-canvas .resume-template { min-height: 440px; }
+
+.preview-empty {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  color: #4b5563;
+}
+
+.page-indicator {
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+/* ── Save state ── */
+
+.save-indicator {
+  font-size: 12px;
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.save-indicator.session,
+.save-indicator.held { color: var(--orange); }
+.save-indicator.error { color: var(--red); }
+.save-text-short { display: none; }
+
+/* ── Export ── */
+
+.export-menu {
+  position: relative;
+  display: flex;
+  gap: 1px;
+}
+
+.export-main { border-radius: var(--r) 0 0 var(--r); }
+.export-more { padding: 0 9px; border-radius: 0 var(--r) var(--r) 0; }
+.export-more-label { display: none; }
+
+.export-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 50;
+  display: grid;
+  width: 236px;
+  padding: 5px;
+  background: var(--surface-3);
+  border: 1px solid var(--border-float);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow);
+}
+
+.export-dropdown button {
+  gap: 11px;
+  min-height: 48px;
+  padding: 7px 10px;
+  border-radius: var(--r);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.export-dropdown button svg { flex-shrink: 0; color: var(--accent); }
+.export-dropdown button:hover { background: var(--surface-on); }
+
+.export-dropdown small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-2);
+}
+
+/* ── Saved CV against a linked one ── */
+
+.draft-banner {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--orange);
+  border-radius: var(--r);
+  background: var(--surface-2);
+  font-size: 14px;
+}
+
+.draft-banner p { flex: 1 1 280px; }
+.draft-banner-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ── Messages ── */
+
+.notice-area {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--bar-h) + env(safe-area-inset-bottom) + 16px);
+  z-index: 60;
+  width: max-content;
+  max-width: min(560px, calc(100vw - 24px));
+  transform: translateX(-50%);
+}
+
+.operation-notice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  background: var(--surface-3);
+  border: 1px solid var(--border-float);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow);
+  font-size: 14px;
+}
+
+.operation-notice.error { border-color: var(--red); }
+
+.notice-action {
+  flex-shrink: 0;
+  min-height: 32px;
+  padding: 0 6px;
+  font-weight: 600;
+  color: var(--accent-hover);
+}
+
+.notice-dismiss {
+  flex-shrink: 0;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin: -4px -6px -4px 0;
+  border-radius: var(--r);
+  color: var(--text-2);
+}
+
+.notice-dismiss:hover { background: var(--surface-2); color: var(--text); }
+
+/* ── Readiness ── */
+
+.completion-strip {
+  display: grid;
+  gap: 7px;
+  padding: 4px 4px 0;
+}
+
+.completion-head { display: flex; align-items: baseline; justify-content: space-between; }
+
+.completion-title,
+.completion-value {
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.completion-value { font-weight: 600; color: var(--text); }
+
+.completion-track {
+  height: 3px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+.completion-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--text-3);
+  transition: width 0.2s ease;
+}
+
+.completion-next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.fix-next {
+  gap: 7px;
+  min-width: 0;
+  min-height: 32px;
+  padding: 4px 10px 4px 8px;
+  margin-left: -2px;
+  border-radius: var(--r);
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.fix-next svg { flex-shrink: 0; }
+.fix-next.error { color: var(--red); background: var(--red-dim); }
+.fix-next.warn { color: var(--orange); background: var(--orange-dim); }
+.fix-next:hover { background: var(--surface-3); }
+
+.completion-totals,
+.completion-empty-note { font-size: 12px; color: var(--text-3); }
+.completion-totals { flex-shrink: 0; }
+
+.completion-done {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--green);
+}
+
+/* ── Section tabs ── */
+
+.section-nav {
+  position: sticky;
+  top: calc(var(--header-h) + 6px);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 0;
+  background: var(--bg);
+  /* Covers the gap under the header, and fades the form out below. */
+  box-shadow: 0 -14px 0 var(--bg), 0 8px 8px -4px var(--bg);
+}
+
+.section-nav-tabs {
+  position: relative;
+  flex: 1;
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  /* A tab that does not fit fades out before the buttons, so the row reads as
+     something to scroll and never as a cut-off word. */
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  padding-right: 28px;
+}
+
+.nav-tab,
+.organize-btn {
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: var(--r);
+  font-size: 13px;
+  color: var(--text-2);
+  white-space: nowrap;
+  transition: color 0.12s, background 0.12s;
+}
+
+.nav-tab:hover,
+.organize-btn:hover { color: var(--text); background: var(--surface-2); }
+.nav-tab.active { color: var(--text); font-weight: 600; background: var(--surface-3); }
+.nav-tab:focus-visible { outline-offset: -2px; }
+
+.organize-wrap { position: relative; flex-shrink: 0; }
+.organize-wrap:first-of-type { margin-left: 2px; }
+.organize-btn { padding: 0 8px; }
+.organize-btn.active { color: var(--accent); background: var(--accent-dim); }
+
+.organize-sheet {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 50;
+  width: min(300px, calc(100vw - 24px));
+  max-height: calc(100vh - var(--header-h) - var(--bar-h) - 80px);
+  max-height: calc(100dvh - var(--header-h) - var(--bar-h) - 80px);
+  padding: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--surface-3);
+  border: 1px solid var(--border-float);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow);
+}
+
+.organize-sheet-title { margin-bottom: 10px; font-weight: 600; font-size: 14px; }
+
+.format-sheet { width: min(340px, calc(100vw - 24px)); }
+.format-sheet .field-grid { grid-template-columns: 1fr; gap: 9px; }
+.format-sheet .format-panel { padding: 0; border: 0; background: transparent; }
+
+.order-list { display: grid; gap: 4px; }
+
+.order-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 5px 5px 10px;
+  border-radius: var(--r);
+  background: var(--surface-2);
+}
+
+.order-actions { display: inline-flex; gap: 4px; }
+
+.order-btn {
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-sm);
+  background: var(--surface-3);
+  color: var(--text-2);
+}
+
+.order-btn:hover:not(:disabled) { color: var(--text); background: var(--surface-on); }
+
+/* ── Embed dialog ── */
+
+.embed-dialog {
+  width: min(680px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--surface);
+  border: 1px solid var(--border-float);
+  border-radius: 12px;
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+
+.embed-dialog::backdrop { background: rgba(6, 6, 9, 0.7); }
+
+.embed-dialog-body { display: grid; gap: 12px; padding: 18px 20px 20px; }
+
+.embed-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.embed-dialog-head h2 { font-family: var(--font-title); font-size: 19px; font-weight: 700; letter-spacing: -0.01em; }
+
+.embed-link { display: flex; align-items: center; gap: 8px; min-width: 0; }
+
+.embed-url {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-label);
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.embed-tabs {
+  display: flex;
+  gap: 2px;
+  margin-top: 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.embed-tabs button {
+  min-height: 40px;
+  padding: 0 14px;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  font-size: 14px;
+  color: var(--text-2);
+}
+
+.embed-tabs button:hover { color: var(--text); }
+.embed-tabs button[aria-pressed='true'] { color: var(--text); font-weight: 600; border-bottom-color: var(--accent); }
+
+.embed-description { font-size: 14px; color: var(--text-2); }
+
+.embed-snippet-code {
+  max-height: 200px;
+  padding: 12px;
+  overflow: auto;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  font-family: var(--font-label);
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--text-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.embed-options { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 24px; }
+.embed-options input[type='number'] { width: 130px; }
+.embed-dialog .primary-btn { min-height: 44px; }
+.copy-status { min-height: 1.45em; font-size: 13px; color: var(--green); }
+
+.embed-preview-details { border-top: 1px solid var(--border); padding-top: 12px; }
+.embed-preview-details summary { cursor: pointer; font-size: 14px; color: var(--text-2); }
+.embed-preview-details summary:hover { color: var(--text); }
+
+.embed-preview-frame {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  border: 0;
+  border-radius: var(--r-lg);
+  background: #ffffff;
+}
+
+/* ── Edit and Preview on narrow screens ── */
+
+@media (max-width: 900px) {
+  :root { --bar-h: 58px; }
+
+  .app-main.two-pane {
+    grid-template-columns: minmax(0, 1fr);
+    padding-bottom: calc(var(--bar-h) + env(safe-area-inset-bottom) + 16px);
+  }
+
+  .right-pane { position: static; max-height: none; overflow: visible; }
+
+  .mobile-view-toggle {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 45;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    height: calc(var(--bar-h) + env(safe-area-inset-bottom));
+    padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+
+  .mobile-view-tab {
+    justify-content: center;
+    border-radius: var(--r);
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text-2);
+  }
+
+  .mobile-view-tab.active { color: var(--text); font-weight: 600; background: var(--surface-3); }
+
+  .mobile-pane-enter { animation: pane-enter 0.22s ease-out backwards; }
+}
+
+@keyframes pane-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  /* And nothing left behind afterwards: it would trap the bars and sheets that
+     stick to the window. */
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-pane-enter { animation: none; }
+}
+
+@media (max-width: 900px), (pointer: coarse) {
+  .header-btn,
+  .secondary-btn,
+  .export-main,
+  .export-more,
+  .nav-tab,
+  .organize-btn { min-height: 40px; }
+  .organize-btn { min-width: 40px; justify-content: center; }
+  .order-btn { width: 40px; height: 40px; }
+  .notice-action,
+  .notice-dismiss { min-height: 40px; min-width: 40px; }
+}
+
+@media (max-width: 640px) {
+  .app-main { padding: 8px; }
+  .two-pane,
+  .left-pane { gap: 10px; }
+
+  .save-indicator { font-size: 11px; letter-spacing: -0.02em; }
+  .save-text { display: none; }
+  .save-text-short { display: inline; }
+
+  .header-btn { width: 40px; padding: 0; }
+  .header-btn span { display: none; }
+  .export-main { display: none; }
+  .export-more { padding: 0 12px; border-radius: var(--r); }
+  .export-more-label { display: inline; }
+
+  .organize-btn > span,
+  .organize-btn > svg:last-child { display: none; }
+  /* The sheet opens across the row, not from the edge of a small button. */
+  .organize-wrap { position: static; }
+
+  .notice-area { width: calc(100vw - 20px); }
+  .operation-notice { justify-content: space-between; }
+
+  .embed-dialog {
+    width: 100vw;
+    max-height: none;
+    height: 100dvh;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .embed-dialog-body { padding: 14px 14px calc(20px + env(safe-area-inset-bottom)); }
+  .embed-link { flex-wrap: wrap; }
+  .embed-link .embed-url { flex-basis: 100%; }
+  .embed-link .secondary-btn { flex: 1; }
+  .embed-tabs button { flex: 1; justify-content: center; }
+}

@@ -1,4 +1,4 @@
-import { IconFileText, IconPlus, IconX } from '../ui/Icons'
+import { IconPlus, IconX } from '../ui/Icons'
 import type { PublicationItem } from '../../types/resume'
 import { SingleDate } from './DateFields'
 
@@ -17,7 +17,6 @@ export function PublicationsSection({ publications, onChange }: PublicationsSect
   return (
     <section className="panel">
       <div className="section-head">
-        <IconFileText size={16} />
         <h2 className="section-title">Publications</h2>
         <span className="count-badge">{publications.length}</span>
         <button type="button" className="ghost-add" title="Add publication" aria-label="Add publication" onClick={add}><IconPlus size={14} /></button>

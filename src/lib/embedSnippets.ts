@@ -1,7 +1,7 @@
 import type { Resume } from '../types/resume'
 import { createPortableResumeUrl, encodeResumeForUrl } from './utils'
 
-export interface EmbedArtifacts {
+interface EmbedArtifacts {
   portableUrl: string
   iframeSnippet: string
   sdkSnippet: string
@@ -9,7 +9,7 @@ export interface EmbedArtifacts {
   integrationPack: string
 }
 
-export interface EmbedBuildOptions {
+interface EmbedBuildOptions {
   iframeHeight: number
   showDownload: boolean
 }
@@ -54,4 +54,9 @@ export function buildEmbedArtifacts(origin: string, resume: Resume, options: Emb
     `SDK:\n${sdkSnippet}`,
   ].join('\n')
   return { portableUrl, iframeSnippet, sdkSnippet, reactSnippet, integrationPack }
+}
+
+/** Shortens the encoded CV inside a link or snippet, so the code around it can be read. */
+export function shortenEmbeddedData(code: string): string {
+  return code.replace(/[\w+/=-]{80,}/g, (data) => `${data.slice(0, 24)}…`)
 }
