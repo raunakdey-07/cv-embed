@@ -1,4 +1,6 @@
-import { z } from 'zod'
+// The mini build of zod: the same checks as functions instead of methods, so the
+// bundler can drop the ones the SDK does not use. Every host page pays for this.
+import * as z from 'zod/mini'
 
 /**
  * CV-Embed bridge protocol.
@@ -50,21 +52,21 @@ export const EXPORT_FORMATS = ['pdf', 'docx', 'json'] as const
 export type EmbedEventName = (typeof EMBED_EVENTS)[number]
 export type HostCommandName = (typeof HOST_COMMANDS)[number]
 
-const embedIdSchema = z.string().min(1)
+const embedIdSchema = z.string().check(z.minLength(1))
 const versionSchema = z.literal(PROTOCOL_VERSION)
 
 /** Height is reported in CSS pixels and capped by the SDK before it is applied. */
 const heightChangePayload = z.object({
-  height: z.number().finite().nonnegative(),
+  height: z.number().check(z.nonnegative()),
 })
 
 const validationChangePayload = z.object({
-  score: z.number().finite().nonnegative(),
-  qualityScore: z.number().finite().nonnegative(),
-  completenessScore: z.number().finite().nonnegative(),
+  score: z.number().check(z.nonnegative()),
+  qualityScore: z.number().check(z.nonnegative()),
+  completenessScore: z.number().check(z.nonnegative()),
   valid: z.boolean(),
-  errorCount: z.number().int().nonnegative(),
-  warningCount: z.number().int().nonnegative(),
+  errorCount: z.int().check(z.nonnegative()),
+  warningCount: z.int().check(z.nonnegative()),
   issues: z.array(z.object({
     severity: z.enum(['error', 'warning']),
     section: z.string(),
@@ -88,8 +90,8 @@ const sectionFocusPayload = z.object({ section: z.string() })
  */
 const exportPayload = z.object({
   action: z.enum(['open-builder', 'open-builder-edit']),
-  url: z.string().optional(),
-  requestedFormat: z.enum(EXPORT_FORMATS).nullable().optional(),
+  url: z.optional(z.string()),
+  requestedFormat: z.optional(z.nullable(z.enum(EXPORT_FORMATS))),
 })
 
 const readyPayload = z.object({
@@ -98,11 +100,11 @@ const readyPayload = z.object({
   mode: z.enum(['preview', 'guided', 'edit']),
   resumeId: z.string(),
   showDownload: z.boolean(),
-  lockedTemplate: z.enum(['minimal', 'compact']).nullable(),
+  lockedTemplate: z.nullable(z.enum(['minimal', 'compact'])),
   template: z.enum(['minimal', 'compact']),
-  score: z.number().finite().nonnegative(),
-  qualityScore: z.number().finite().nonnegative(),
-  completenessScore: z.number().finite().nonnegative(),
+  score: z.number().check(z.nonnegative()),
+  qualityScore: z.number().check(z.nonnegative()),
+  completenessScore: z.number().check(z.nonnegative()),
 })
 
 const errorPayload = z.object({
@@ -128,19 +130,19 @@ export const embedEventPayloads = {
 
 export const hostCommandPayloads = {
   /** Re-emits `ready` and `validationChange` so a late host can catch up. */
-  syncState: z.object({}).loose(),
+  syncState: z.looseObject({}),
   /** The document is replaced wholesale; this is also how a host updates it. */
   // z.unknown() alone makes the key optional, so presence is required here:
   // a setResume with no document must be rejected, not normalized later.
   setResume: z.object({ resume: z.custom<unknown>((value) => value !== undefined) }),
-  focusSection: z.object({ section: z.string().min(1) }),
+  focusSection: z.object({ section: z.string().check(z.minLength(1)) }),
   requestExport: z.object({
-    format: z.enum(EXPORT_FORMATS).default('pdf'),
+    format: z._default(z.enum(EXPORT_FORMATS), 'pdf'),
   }),
   setOptions: z.object({
-    primaryColor: z.string().nullable().optional(),
-    density: z.enum(['comfortable', 'compact']).nullable().optional(),
-    showDownload: z.boolean().optional(),
+    primaryColor: z.optional(z.nullable(z.string())),
+    density: z.optional(z.nullable(z.enum(['comfortable', 'compact']))),
+    showDownload: z.optional(z.boolean()),
   }),
 } as const
 
