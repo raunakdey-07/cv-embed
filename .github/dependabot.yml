@@ -1,0 +1,32 @@
+# Weekly dependency updates, grouped so a week is a pull request or two.
+#
+# zod and vite are in a group of their own because they end up inside
+# public/sdk.js, which is committed. `npm run check:sdk` fails on their pull
+# request until the file is rebuilt: check the branch out, run
+# `npm run build:sdk`, commit public/sdk.js and push.
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      sdk-bundle:
+        patterns: [zod, vite, esbuild, rollup]
+        update-types: [minor, patch]
+      # A major stays on its own, because it is usually a migration.
+      everything-else:
+        patterns: ["*"]
+        exclude-patterns: [zod, vite, esbuild, rollup]
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
