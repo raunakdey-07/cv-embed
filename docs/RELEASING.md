@@ -8,7 +8,7 @@ matters because later gates assume earlier ones:
 ```bash
 npm run lint          # ESLint over src, sdk, scripts, tests
 npm run build         # tsc -b, vite build, then two artifact checks
-npm run test:unit     # vitest, including the bridge protocol schemas
+npm run test:coverage # vitest, including the bridge protocol schemas
 npm run test:e2e      # Playwright: Chromium desktop/mobile + Firefox
 npm audit --omit=dev
 git diff --check
@@ -23,7 +23,8 @@ checks that fail the build:
   build of `sdk/`, or if the generated global no longer exposes `render`,
   `version`, or `protocolVersion`.
 
-CI runs the same commands, in that order, on every push and pull request.
+CI runs the same commands on every push and pull request. Its browser tests use
+the files the build produced, not the dev server.
 
 ## Versioning
 
@@ -101,13 +102,13 @@ the numbers in `docs/PERFORMANCE.md`, as with any other performance decision.
 
 ## Release checklist
 
-- [ ] `npm run lint`, `npm run build`, `npm run test:unit`, `npm run test:e2e`
+- [ ] `npm run lint`, `npm run build`, `npm run test:coverage`, `npm run test:e2e`
 - [ ] `npm audit --omit=dev` reports no high or critical advisories
 - [ ] `npm run measure` run against the production build; numbers recorded in
       `docs/PERFORMANCE.md` if they moved
 - [ ] `public/sdk.js` regenerated and committed
 - [ ] `docs/SDK_PROTOCOL.md` matches the schemas
 - [ ] `PROTOCOL_VERSION` bumped if, and only if, the wire format changed
-
-There is no tagged release in this repository yet, so treat the checklist above
-as the definition of one rather than as a record of past ones.
+- [ ] `CHANGELOG.md`: the Unreleased heading becomes the version and date
+- [ ] Tag the merge commit `v` plus `SDK_VERSION`, and publish a GitHub release
+      with that changelog section
