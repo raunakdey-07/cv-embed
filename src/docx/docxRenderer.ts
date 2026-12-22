@@ -22,6 +22,7 @@ import {
   isSectionVisible,
   sectionHasContent,
 } from '../lib/contentChecks'
+import { documentTitle, formatCertification, prepareForExport } from '../lib/exportText'
 import { getSafeExternalUrl } from '../lib/url'
 import { formatDateRangeByStyle, formatSingleDate } from '../lib/utils'
 import type { Resume, ResumeSectionKey } from '../types/resume'
@@ -230,13 +231,7 @@ function renderSections(resume: Resume): Paragraph[] {
     if (sectionId === 'certifications' && shouldRender('certifications')) {
       paragraphs.push(sectionTitleParagraph('Certifications', resume))
       for (const item of resume.certifications.filter(hasCertificationItem)) {
-        const date = singleDate(item.date)
-        const details = [
-          item.credentialId ? `ID: ${item.credentialId}` : '',
-          item.credentialUrl,
-        ].filter(Boolean).join(' • ')
-        const certLine = `${item.title} - ${item.issuer}${date ? ` (${date})` : ''}${details ? ` • ${details}` : ''}`
-        paragraphs.push(bulletParagraph(certLine, resume))
+        paragraphs.push(bulletParagraph(formatCertification(item, singleDate(item.date)), resume))
       }
       continue
     }
@@ -395,6 +390,9 @@ function createResumeDocxDocument(resume: Resume): Document {
   children.push(...renderSections(resume))
 
   return new Document({
+    title: documentTitle(resume),
+    creator: resume.basics.name || 'CV-Embed',
+    lastModifiedBy: resume.basics.name || 'CV-Embed',
     sections: [
       {
         children,
@@ -403,9 +401,13 @@ function createResumeDocxDocument(resume: Resume): Document {
   })
 }
 
+/** Separate from the download so tests can read the file without a browser. */
+export function renderResumeDocxBlob(resume: Resume): Promise<Blob> {
+  return Packer.toBlob(createResumeDocxDocument(prepareForExport(resume)))
+}
+
 export async function downloadResumeDocx(resume: Resume, fileName: string): Promise<void> {
-  const doc = createResumeDocxDocument(resume)
-  const blob = await Packer.toBlob(doc)
+  const blob = await renderResumeDocxBlob(resume)
   const url = URL.createObjectURL(blob)
   const link = window.document.createElement('a')
 

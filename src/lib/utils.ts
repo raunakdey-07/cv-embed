@@ -25,6 +25,11 @@ const MONTH_NAMES = new Map([
   ['dec', 11],
 ])
 
+/**
+ * Limit on the encoded text in a link, which is a third longer than the JSON it
+ * carries. Encoding and decoding both check this same number, so a link that
+ * can be made can always be opened.
+ */
 export const MAX_PORTABLE_PAYLOAD_CHARS = 1_000_000
 
 export class ResumeDataError extends Error {
@@ -284,11 +289,11 @@ function base64UrlToBytes(value: string): Uint8Array {
 
 export function encodeResumeForUrl(resume: Resume): string {
   const json = JSON.stringify(resume)
-  if (json.length > MAX_PORTABLE_PAYLOAD_CHARS) {
+  const encoded = bytesToBase64Url(new TextEncoder().encode(json))
+  if (encoded.length > MAX_PORTABLE_PAYLOAD_CHARS) {
     throw new ResumeDataError('Resume data is too large for a portable link')
   }
-  const bytes = new TextEncoder().encode(json)
-  return bytesToBase64Url(bytes)
+  return encoded
 }
 
 function addDataFragment(url: URL, encoded: string): void {

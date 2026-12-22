@@ -21,6 +21,7 @@ import {
   isSectionVisible,
   sectionHasContent,
 } from '../lib/contentChecks'
+import { documentTitle, formatCertification, prepareForExport } from '../lib/exportText'
 import { assertPdfTextSupported, wrapForPdf } from '../lib/pdfText'
 import { getSafeExternalUrl } from '../lib/url'
 import { formatDateRangeByStyle, formatSingleDate } from '../lib/utils'
@@ -235,18 +236,11 @@ function ResumePdfDocument({ resume: source }: { resume: Resume }) {
         return shouldRender('certifications') ? (
           <View style={styles.section} key="certifications">
             <Text style={styles.sectionTitle}>Certifications</Text>
-            {resume.certifications.filter(hasCertificationItem).map((item, index) => {
-              const date = singleDate(item.date)
-              const details = [
-                item.credentialId ? `ID: ${item.credentialId}` : '',
-                item.credentialUrl,
-              ].filter(Boolean).join(' • ')
-              return (
-                <View key={`certification-${index}`}>
-                  <Text style={styles.bullet}>{bulletPrefix} {item.title} - {item.issuer}{date ? ` (${date})` : ''}{details ? ` • ${details}` : ''}</Text>
-                </View>
-              )
-            })}
+            {resume.certifications.filter(hasCertificationItem).map((item, index) => (
+              <View key={`certification-${index}`}>
+                <Text style={styles.bullet}>{bulletPrefix} {formatCertification(item, singleDate(item.date))}</Text>
+              </View>
+            ))}
           </View>
         ) : null
       case 'accomplishments':
@@ -329,7 +323,7 @@ function ResumePdfDocument({ resume: source }: { resume: Resume }) {
   }
 
   return (
-    <Document>
+    <Document title={documentTitle(resume)} author={resume.basics.name} creator="CV-Embed" producer="CV-Embed">
       <Page size="A4" style={styles.page}>
         <View style={styles.header}>
           {resume.basics.name ? <Text style={styles.name}>{resume.basics.name}</Text> : null}
@@ -354,7 +348,7 @@ function ResumePdfDocument({ resume: source }: { resume: Resume }) {
 }
 
 async function renderResumePdfBlob(resume: Resume): Promise<Blob> {
-  return pdf(<ResumePdfDocument resume={resume} />).toBlob()
+  return pdf(<ResumePdfDocument resume={prepareForExport(resume)} />).toBlob()
 }
 
 function shouldKeepTogether(value: unknown): boolean {
@@ -492,7 +486,7 @@ export async function countPdfPages(resume: Resume): Promise<number> {
 }
 
 export async function downloadResumePdf(resume: Resume, fileName: string): Promise<void> {
-  assertPdfTextSupported(resume)
+  assertPdfTextSupported(prepareForExport(resume))
   const blob = await renderResumePdfBlob(resume)
   const link = document.createElement('a')
   const url = URL.createObjectURL(blob)
