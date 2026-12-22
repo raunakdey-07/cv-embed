@@ -24,7 +24,7 @@ import * as z from 'zod/mini'
 export const PROTOCOL_VERSION = '2'
 
 /** SDK package version, independent of the wire protocol. */
-export const SDK_VERSION = '2.2.0'
+export const SDK_VERSION = '2.3.0'
 
 export const EMBED_SOURCE = 'cv-embed'
 export const HOST_SOURCE = 'cv-embed-host'
@@ -76,7 +76,12 @@ const validationChangePayload = z.object({
   primaryGuidance: z.string(),
 })
 
-const sectionFocusPayload = z.object({ section: z.string() })
+const sectionFocusPayload = z.object({
+  /** The heading the reader sees. */
+  section: z.string(),
+  /** The section's own name, such as `activities`. It does not change with the heading. */
+  key: z.optional(z.string()),
+})
 
 /**
  * The embed renders and routes; it never produces a file. So this payload

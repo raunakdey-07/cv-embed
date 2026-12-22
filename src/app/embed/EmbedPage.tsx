@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { TemplateRenderer } from '../../components/templates/TemplateRenderer'
 import { safePrimaryColor } from '../../lib/contentChecks'
-import { loadEmbedResume } from '../../lib/storage'
+import { describeIssue } from '../../lib/issueText'
 import { decodeResumeFromUrl, getResumeDataFromUrl, normalizeResume } from '../../lib/utils'
 import { resolveBuilderHandoff } from '../../lib/handoff'
 import { validateResume } from '../../schema/validators'
@@ -11,55 +11,7 @@ import type { Resume, TemplateName } from '../../types/resume'
 
 type EmbedMode = 'preview' | 'guided' | 'edit'
 
-interface StructuredIssue {
-  severity: 'error' | 'warning'
-  section: string
-  code: string
-  message: string
-}
-
 const EMBED_VERSION = PROTOCOL_VERSION
-
-function inferIssueSection(message: string): string {
-  const value = message.toLowerCase()
-  if (value.includes('basics')) return 'basics'
-  if (value.includes('education')) return 'education'
-  if (value.includes('experience')) return 'experience'
-  if (value.includes('projects') || value.includes('project')) return 'projects'
-  if (value.includes('skills') || value.includes('skill')) return 'skills'
-  if (value.includes('certifications') || value.includes('certification')) return 'certifications'
-  if (value.includes('accomplishments') || value.includes('accomplishment')) return 'accomplishments'
-  if (value.includes('activities') || value.includes('activity')) return 'activities'
-  if (value.includes('volunteering') || value.includes('volunteer')) return 'volunteering'
-  if (value.includes('publications') || value.includes('publication')) return 'publications'
-  return 'basics'
-}
-
-function inferIssueCode(message: string): string {
-  const value = message.toLowerCase()
-  if (value.includes('required')) return 'required'
-  if (value.includes('http')) return 'invalid-url'
-  if (value.includes('duplicate')) return 'duplicate'
-  if (value.includes('at least')) return 'minimum'
-  if (value.includes('more than')) return 'max-items'
-  if (value.includes('exceeds')) return 'max-length'
-  if (value.includes('overflow')) return 'overflow-risk'
-  return 'rule'
-}
-
-function toStructuredIssues(errors: string[], warnings: string[]): StructuredIssue[] {
-  const withMeta = (severity: 'error' | 'warning', message: string): StructuredIssue => ({
-    severity,
-    section: inferIssueSection(message),
-    code: inferIssueCode(message),
-    message,
-  })
-
-  return [
-    ...errors.map((message) => withMeta('error', message)),
-    ...warnings.map((message) => withMeta('warning', message)),
-  ]
-}
 
 function normalizeTargetOrigin(value: string | null): string | null {
   if (value === '*') return '*'
@@ -118,19 +70,18 @@ export function EmbedPage() {
   const initialResume = useMemo(() => {
     const encodedData = getResumeDataFromUrl(new URL(resumeLocation, window.location.origin))
     const loaded = encodedData ? decodeResumeFromUrl(encodedData) : null
-    const source = loaded ?? (resumeId ? loadEmbedResume(resumeId) : null)
-    if (!source) return null
+    if (!loaded) return null
 
     return lockedTemplate
       ? {
-          ...source,
+          ...loaded,
           meta: {
-            ...source.meta,
+            ...loaded.meta,
             template: lockedTemplate,
           },
         }
-      : source
-  }, [lockedTemplate, resumeId, resumeLocation])
+      : loaded
+  }, [lockedTemplate, resumeLocation])
 
   // The host can replace the document over the bridge, so the rendered resume
   // is state rather than a value derived from the URL.
@@ -146,17 +97,12 @@ export function EmbedPage() {
 
   const validation = useMemo(() => (resume ? validateResume(resume) : null), [resume])
 
-  const structuredIssues = useMemo(() => {
-    if (!validation) return []
-    return toStructuredIssues(validation.errors, validation.warnings)
-  }, [validation])
-
   const primaryGuidance = useMemo(() => {
     if (!validation) return 'Resume data loaded.'
-    const issue = structuredIssues[0]
+    const issue = validation.issues[0]
     if (!issue) return 'No blocking issues. Improve measurable outcomes for stronger impact.'
-    return `Prioritize ${issue.section}: ${issue.message}`
-  }, [structuredIssues, validation])
+    return describeIssue(issue.message)
+  }, [validation])
 
   const postBridgeEvent = useCallback((event: 'ready' | 'heightChange' | 'validationChange' | 'export' | 'sectionFocus' | 'error', payload: Record<string, unknown>) => {
     if (window.parent === window || !eventOrigin) {
@@ -210,10 +156,10 @@ export function EmbedPage() {
       valid: validation.valid,
       errorCount: validation.errors.length,
       warningCount: validation.warnings.length,
-      issues: structuredIssues,
+      issues: validation.issues,
       primaryGuidance,
     })
-  }, [postBridgeEvent, primaryGuidance, structuredIssues, syncNonce, validation])
+  }, [postBridgeEvent, primaryGuidance, syncNonce, validation])
 
   useEffect(() => {
     const root = rootRef.current
@@ -262,10 +208,11 @@ export function EmbedPage() {
 
       const current = [...visibleSections.entries()].sort((left, right) => right[1] - left[1])[0]
       if (!current || current[1] < 0.1) return
-      const label = (current[0] as HTMLElement).querySelector('h2')?.textContent?.trim() ?? 'section'
-      if (seen.has(label)) return
-      seen.add(label)
-      postBridgeEvent('sectionFocus', { section: label })
+      const section = current[0] as HTMLElement
+      const key = section.dataset.section ?? ''
+      if (seen.has(key)) return
+      seen.add(key)
+      postBridgeEvent('sectionFocus', { section: section.querySelector('h2')?.textContent?.trim() ?? key, key })
     }, { threshold: [0, 0.1, 0.25, 0.5, 0.75, 1] })
 
     sections.forEach((section) => observer.observe(section))
@@ -347,7 +294,8 @@ export function EmbedPage() {
         case 'focusSection': {
           const target = command.payload.section.trim().toLowerCase()
           const heading = [...document.querySelectorAll<HTMLElement>('.resume-template section h2')]
-            .find((node) => (node.textContent ?? '').trim().toLowerCase() === target)
+            .find((node) => [node.textContent, node.closest('section')?.dataset.section]
+              .some((name) => name?.trim().toLowerCase() === target))
           if (!heading) {
             postBridgeEvent('error', {
               code: 'command-failed',

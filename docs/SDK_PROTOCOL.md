@@ -95,8 +95,10 @@ Scrolls a section heading into view and moves focus to it, honouring
 `prefers-reduced-motion`.
 
 - payload: `{ section: string }`, required, non-empty
-- matched case-insensitively against the rendered `h2` text, for example
-  `"Experience"`, not `"experience-2"`
+- `section` is a section key: `summary`, `education`, `experience`, `projects`,
+  `skills`, `certifications`, `accomplishments`, `activities`, `volunteering` or
+  `publications`. The heading on screen also works, in any case, but it changes
+  when the wording does. Prefer the key
 - repeatable: yes
 - rejected with `command-failed` when no rendered section matches
 
@@ -170,13 +172,17 @@ whenever the rendered state changes.
 
 - payload: `valid`, `score`, `qualityScore`, `completenessScore`, `errorCount`,
   `warningCount`, `issues`, `primaryGuidance`
-- `issues` entries are `{ severity: 'error' | 'warning', section, code, message }`
+- `issues` entries are `{ severity: 'error' | 'warning', section, code, message }`,
+  most important first. `section` is `basics` or a section key. `code` is stable:
+  `required`, `minimum`, `empty`, `duplicate`, `max-items`, `max-length`, `length`,
+  `invalid-url`, `invalid-email`, `invalid-date` or `schema`
 - fires whenever validation result changes, including after `setResume`
 - repeatable: yes
 
 ### `sectionFocus`
 
-- payload: `{ section: string }`, the rendered heading text
+- payload: `{ section: string, key?: string }`. `key` is the section key listed
+  under `focusSection`, and `section` is the heading the reader sees. Use `key`
 - fires as the reader scrolls, once per section per document
 - repeatable: no, by design: it reports where attention is, not a change
 
