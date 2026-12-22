@@ -59,8 +59,11 @@ older SDK receiving a newer event simply does nothing with it.
 ## Host to embed
 
 Sent with `instance.send(command, payload)`. Returns `false` only when the
-frame is gone. Commands sent before the frame has loaded are queued by the
-browser and delivered when it does; the embed tolerates them either way.
+frame is gone. Commands sent before the frame is listening are held by the SDK
+and delivered in order after its first event, so calling `send` straight after
+`render` works. A page that embeds a plain `<iframe>` without the SDK has no
+such queue and must wait for the first event itself: the browser drops messages
+posted to a page that has not attached a listener yet.
 
 ### `syncState`
 
@@ -148,6 +151,9 @@ whenever the rendered state changes.
   `completenessScore`
 - repeatable: yes
 - a host that only needs one handshake can ignore repeats
+- do not call `setResume` from `onReady` without a guard. It replaces the
+  document, which fires `ready` again, which sends it again. Send it straight
+  after `render` instead
 
 ### `heightChange`
 
@@ -187,8 +193,10 @@ whenever the rendered state changes.
 ### `error`
 
 - payload: `code`, `message`, `fatal`
-- `code` is one of `unsupported-protocol`, `resume-invalid`, `resume-too-large`,
-  `command-failed`
+- `code` is one of `unsupported-protocol`, `resume-not-found`, `resume-invalid`,
+  `resume-too-large`, `command-failed`
+- `resume-not-found` means the frame loaded but the link or id holds no readable
+  CV. It is not fatal: `setResume` can still supply one
 - `fatal: true` means the bridge cannot continue and the host should stop
   sending commands
 - fires when the embed refuses something the host asked for, or when it

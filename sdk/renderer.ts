@@ -73,7 +73,11 @@ export interface CVEmbedInstance {
   destroy: () => void
   update: (nextConfig: Partial<CVEmbedConfig>) => void
   getIframe: () => HTMLIFrameElement
-  /** Sends a validated command to the embedded frame. */
+  /**
+   * Sends a command to the embedded frame. Safe to call straight after
+   * `render`: commands sent before the frame is listening are delivered, in
+   * order, as soon as it is. Returns false only when the frame is gone.
+   */
   send: <T extends CVEmbedHostCommand>(command: T, payload: CVEmbedHostCommandPayloads[T]) => boolean
   isReady: () => boolean
   on: <K extends keyof CVEmbedEvents>(eventName: K, handler: NonNullable<CVEmbedEvents[K]>) => void
@@ -217,6 +221,11 @@ export function renderEmbed(config: CVEmbedConfig): CVEmbedInstance {
   let activeConfig = { ...config }
   let listeners = mergeEvents(config.events)
   let ready = false
+  // The browser does not hold messages for a page that is still loading: a
+  // command posted before the embed attaches its listener is dropped without a
+  // trace. Commands wait here until the frame has spoken at least once.
+  let connected = false
+  let queued: Array<() => void> = []
   const embedId = randomEmbedId()
 
   const iframe = document.createElement('iframe')
@@ -258,6 +267,13 @@ export function renderEmbed(config: CVEmbedConfig): CVEmbedInstance {
     const parsed = parseEmbedEvent(event.data, embedId)
     if (!parsed) {
       return
+    }
+
+    if (!connected) {
+      connected = true
+      const waiting = queued
+      queued = []
+      for (const deliver of waiting) deliver()
     }
 
     listeners.onMessage?.(parsed)
@@ -307,6 +323,8 @@ export function renderEmbed(config: CVEmbedConfig): CVEmbedInstance {
 
   const destroy = () => {
     ready = false
+    connected = false
+    queued = []
     window.removeEventListener('message', onMessage)
     if (activeInstances.get(target) === instance) {
       activeInstances.delete(target)
@@ -317,12 +335,15 @@ export function renderEmbed(config: CVEmbedConfig): CVEmbedInstance {
   }
 
   const send = <T extends CVEmbedHostCommand>(command: T, payload: CVEmbedHostCommandPayloads[T]): boolean => {
-    const frame = iframe.contentWindow
-    if (!frame) return false
-    frame.postMessage(
-      { source: HOST_SOURCE, version: PROTOCOL_VERSION, command, embedId, payload },
-      expectedOrigin,
-    )
+    if (!iframe.contentWindow) return false
+    const deliver = () => {
+      iframe.contentWindow?.postMessage(
+        { source: HOST_SOURCE, version: PROTOCOL_VERSION, command, embedId, payload },
+        expectedOrigin,
+      )
+    }
+    if (connected) deliver()
+    else queued.push(deliver)
     return true
   }
 
@@ -348,6 +369,7 @@ export function renderEmbed(config: CVEmbedConfig): CVEmbedInstance {
     if (currentUrl !== nextUrl) {
       // A reload creates a new document that has not handshaken yet.
       ready = false
+      connected = false
       currentUrl = nextUrl
       iframe.src = withReloadNonce(nextUrl, ++reloadCount)
     }

@@ -182,7 +182,7 @@ embed.destroy();
 ## Versions
 
 ```js
-CVEmbed.version          // SDK package version, e.g. "2.1.0"
+CVEmbed.version          // SDK package version, e.g. "2.2.0"
 CVEmbed.protocolVersion  // wire protocol version, currently "2"
 ```
 

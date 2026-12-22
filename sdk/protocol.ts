@@ -22,7 +22,7 @@ import { z } from 'zod'
 export const PROTOCOL_VERSION = '2'
 
 /** SDK package version, independent of the wire protocol. */
-export const SDK_VERSION = '2.1.0'
+export const SDK_VERSION = '2.2.0'
 
 export const EMBED_SOURCE = 'cv-embed'
 export const HOST_SOURCE = 'cv-embed-host'
@@ -107,6 +107,7 @@ const readyPayload = z.object({
 
 const errorPayload = z.object({
   code: z.enum([
+    'resume-not-found',
     'unsupported-protocol',
     'resume-invalid',
     'resume-too-large',
