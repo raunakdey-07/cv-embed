@@ -108,3 +108,39 @@ export function getRenderableSectionIds(resume: Resume): ResumeSectionKey[] {
     isSectionVisible(resume, sectionId) && sectionHasContent(resume, sectionId),
   )
 }
+
+/** True when nobody has typed anything into this CV yet. */
+export function isBlankResume(resume: Resume): boolean {
+  const basics = [
+    resume.basics.name,
+    resume.basics.headline,
+    resume.basics.email,
+    resume.basics.phone,
+    resume.basics.location,
+    resume.basics.summary,
+    ...resume.basics.links.flatMap((link) => [link.label, link.url]),
+  ]
+
+  const education = resume.education.flatMap((item) => [item.institution, item.degree, item.field, item.cgpa, item.startDate, item.endDate, item.location])
+  const experience = resume.experience.flatMap((item) => [item.company, item.role, item.location, item.startDate, item.endDate, ...item.bullets])
+  const projects = resume.projects.flatMap((item) => [item.title, item.projectLink, item.repoLink, item.startDate, item.endDate, ...item.techStack, ...item.bullets])
+  const skills = [...resume.skills.languages, ...resume.skills.frameworks, ...resume.skills.tools, ...resume.skills.other]
+  const certifications = resume.certifications.flatMap((item) => [item.title, item.issuer, item.date, item.credentialId, item.credentialUrl])
+  const accomplishments = resume.accomplishments.flatMap((item) => [item.title, item.organization, item.location, item.startDate, item.endDate, ...item.bullets])
+  const activities = resume.activities.flatMap((item) => [item.role, item.organization, item.location, item.startDate, item.endDate, item.referenceUrl])
+  const volunteering = resume.volunteering.flatMap((item) => [item.role, item.organization, item.location, item.startDate, item.endDate, ...item.bullets])
+  const publications = resume.publications.flatMap((item) => [item.title, item.venue, item.date, item.url])
+
+  return [
+    ...basics,
+    ...education,
+    ...experience,
+    ...projects,
+    ...skills,
+    ...certifications,
+    ...accomplishments,
+    ...activities,
+    ...volunteering,
+    ...publications,
+  ].every((value) => !hasText(value))
+}

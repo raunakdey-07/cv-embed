@@ -710,6 +710,36 @@ button.score-pill {
   color: var(--red);
 }
 
+.draft-banner {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--orange);
+  border-radius: var(--r);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.draft-banner p {
+  flex: 1 1 280px;
+  margin: 0;
+}
+
+.draft-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.draft-banner-actions .link-button {
+  margin: 0;
+}
+
 .embed-tip {
   font-family: 'Azeret Mono', monospace;
   font-size: 9px;
@@ -1582,7 +1612,9 @@ h4.skill-cat-title { margin: 0 0 6px; }
   background: var(--green-dim);
 }
 
-.save-indicator.saving {
+.save-indicator.saving,
+.save-indicator.session,
+.save-indicator.held {
   color: var(--orange);
   background: var(--orange-dim);
 }
