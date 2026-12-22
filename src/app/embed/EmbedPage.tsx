@@ -357,8 +357,8 @@ export function EmbedPage() {
     return (
       <main id="main-content" className="app-main single-pane">
         <section className="panel">
-          <h2>Resume not found</h2>
-          <p>This embed payload is missing or invalid.</p>
+          <h1>Resume not found</h1>
+          <p>The link is incomplete, or the CV inside it could not be read. Ask whoever shared it for a new link.</p>
         </section>
       </main>
     )
@@ -367,6 +367,8 @@ export function EmbedPage() {
   return (
     <main
       id="main-content"
+      // The page around the frame has its own main area. A name tells them apart.
+      aria-label={resume.basics.name ? `CV of ${resume.basics.name}` : 'CV'}
       ref={rootRef}
       className="app-main single-pane embed-host"
       style={{ '--embed-font-scale': String(fontScale), '--embed-radius': `${radius}px` } as CSSProperties}

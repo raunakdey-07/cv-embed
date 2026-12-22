@@ -61,3 +61,18 @@ test.describe('external host example', () => {
     expect(problems).toEqual([])
   })
 })
+
+test('the playground shows a CV at once, follows its settings, and explains bad JSON', async ({ page }) => {
+  await page.goto('/sdk-playground.html')
+  const cv = page.frameLocator('#embed-target iframe').locator('.resume-template')
+  await expect(cv).toBeVisible()
+  await expect(page.locator('#eventLog')).toContainText('ready')
+
+  await page.locator('#lockedTemplate').selectOption('compact')
+  await expect(cv).toHaveClass(/template-compact/)
+
+  await page.locator('#resumeJson').fill('{ nope')
+  await page.getByRole('button', { name: 'Apply' }).click()
+  await expect(page.locator('#statusLine')).toContainText('not valid JSON')
+  await expect(cv).toBeVisible()
+})

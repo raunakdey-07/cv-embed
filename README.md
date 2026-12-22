@@ -50,7 +50,7 @@ npm run dev
 | `npm run lint` | ESLint |
 | `npm run build` | Type-checks, builds, then checks the shipped files |
 | `npm run test:coverage` | Unit tests, with a coverage floor |
-| `npm run test:e2e` | Browser tests: Chromium, phone-sized Chromium, Firefox |
+| `npm run test:e2e` | Browser tests: Chromium, phone-sized Chromium, Firefox. Put `E2E_TARGET=build` before it to test the last build |
 | `npm run build:sdk` | Rebuilds `public/sdk.js` after a change in `sdk/` |
 | `npm run measure` | Measures a running preview, for `docs/PERFORMANCE.md` |
 
@@ -154,24 +154,32 @@ guessed.
 | Option | Choices | Notes |
 | --- | --- | --- |
 | Accent Color | Any hex via color picker | Heading + link colors in preview/PDF/DOCX |
-| Font | Bricolage Grotesque, Syne, Azeret Mono, Instrument Serif, Helvetica, Times | Web fonts in preview; closest system font in PDF/DOCX |
+| Font | Bricolage Grotesque, Syne, Azeret Mono, Instrument Serif, Helvetica, Times | The PDF carries the same font. Word files use one that comes with Office: Calibri, Times New Roman or Consolas |
 | Size | Small / Normal / Large | Body text scale in all outputs |
 | Line Height | Tight / Normal / Relaxed | All outputs |
 | Headings | Uppercase + Rule / Bold Titles / Minimal | All outputs |
 | Bullets | Dot / Dash | All outputs |
 | Dates | Range / Compact / Short / Numeric / ISO | All outputs; Short uses two-digit years |
-| Template | Minimal / Compact | Preview layout. PDF and DOCX use the ATS-friendly single-column layout. |
+| Template | Minimal / Compact | Preview, embeds and PDF. Word files stay in one column |
 | Header Align | Center / Left | Preview and PDF/DOCX output |
-| Density | Comfortable / Compact / Relaxed | Spacing scale in preview/PDF; DOCX uses line-height equivalent |
+| Density | Comfortable / Compact / Relaxed | Preview, embeds and PDF. Word files use the line height instead |
 | Link Display | Short label / Full URL | Header links in all outputs |
 | Visibility & Order | Per-section toggle + ↑↓ reorder | Form, nav, preview, and exports share one source of truth |
 
-Known gaps: PDF and Word replace the web fonts, PDF prints Bold Titles in
-capitals, and Size only changes the preview at Comfortable density.
+The preview shows the PDF's own A4 pages: the same lines, in the same places, on
+the same pages. Tests compare the two.
+
+Known gaps: PDF export covers Latin text only, and says so when a name needs
+more. Word breaks lines and pages itself. On a device without Helvetica or Times,
+the preview shows a similar font, and a line can end one word earlier or later.
 
 ## Deploy
 
-Any static host. On Vercel, use the Vite preset; `vercel.json` sets the headers.
+On Vercel, use the Vite preset. `vercel.json` sets the security headers, and
+`npm run preview` sends the same ones, so the browser tests cover them.
+
+On another static host, copy the rules from `vercel.json`: the headers, and
+`index.html` for every path that is not a file.
 
 ## License
 

@@ -38,7 +38,6 @@ number; see [`docs/RELEASING.md`](docs/RELEASING.md).
 - Line breaks typed into the summary show in the preview and in Word, not only in
   the PDF.
 - Printing the builder or an embed prints the CV instead of the editor.
-
 - An unreadable saved CV can be downloaded, and a replaced one can be brought back
   even after a reload.
 - SDK: one handler that throws no longer stops the others, or the frame's sizing.
@@ -57,6 +56,9 @@ number; see [`docs/RELEASING.md`](docs/RELEASING.md).
 - The Compact template has two columns in the PDF too.
 - A calmer look: one plain panel for each section, soft fields without outlines,
   and a highlight only on the field in use.
+- The first visit loads 16 kB less script.
+- A strict content security policy, with nothing inline and nothing from outside.
+- The SDK playground shows a CV at once and follows its settings.
 - SDK: `on` adds a handler. It used to replace the one that was there. `off` with
   no handler still removes them all.
 - SDK: `resumeId` is only a name for the frame, returned in `ready`. It never
