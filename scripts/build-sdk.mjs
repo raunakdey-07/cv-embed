@@ -34,15 +34,15 @@ const result = await build({
       formats: ['iife'],
       fileName: () => 'sdk.js',
     },
-    minify: 'esbuild',
-    // Without this the minifier renames every internal function, so a stack
-    // trace from inside the SDK reads `a` instead of `buildEmbedUrl`.
-    esbuild: { keepNames: true },
+    minify: true,
     sourcemap: false,
     target: 'es2018',
     write: false,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
+        // Without this the minifier renames every internal function, so a stack
+        // trace from inside the SDK reads `a` instead of `buildEmbedUrl`.
+        keepNames: true,
         footer: 'CVEmbed = CVEmbed.CVEmbed;',
       },
     },

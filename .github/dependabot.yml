@@ -13,14 +13,21 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    ignore:
+      # The types follow the Node version in .nvmrc, not the newest Node.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     groups:
+      # These only work in matching versions, so their majors arrive together.
       sdk-bundle:
-        patterns: [zod, vite, esbuild, rollup]
-        update-types: [minor, patch]
-      # A major stays on its own, because it is usually a migration.
+        patterns: [zod, vite, '@vitejs/*', esbuild, rolldown]
+      eslint:
+        patterns: [eslint, '@eslint/*', eslint-plugin-*, typescript-eslint]
+      vitest:
+        patterns: [vitest, '@vitest/*']
+      # Any other major stays on its own, because it is usually a migration.
       everything-else:
-        patterns: ["*"]
-        exclude-patterns: [zod, vite, esbuild, rollup]
+        patterns: ['*']
         update-types: [minor, patch]
 
   - package-ecosystem: github-actions

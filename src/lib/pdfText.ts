@@ -92,7 +92,7 @@ function wrapLine(line: string): string {
       continue
     }
     let rest = token
-    while (rest.length > 0) {
+    for (;;) {
       const room = MAX_UNBREAKABLE_RUN - current.length
       if (room <= 0) {
         flush()
@@ -100,7 +100,6 @@ function wrapLine(line: string): string {
       }
       if (rest.length <= room) {
         current += rest
-        rest = ''
         break
       }
       const cut = breakIndex(rest, room)

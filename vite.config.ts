@@ -8,13 +8,11 @@ export default defineConfig({
   build: {
     modulePreload: false,
     chunkSizeWarningLimit: 1800,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks(id) {
-          if (id.includes('node_modules/react') || id.includes('node_modules/react-dom') || id.includes('node_modules/react-router-dom')) {
-            return 'react-vendor'
-          }
-          return undefined
+        // React changes far less often than the app, so browsers keep it cached.
+        codeSplitting: {
+          groups: [{ name: 'react-vendor', test: /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/ }],
         },
       },
     },

@@ -20,7 +20,7 @@ browser until you share it.
   fonts cannot show a character. Word handles every script.
 - **Links**: the whole CV travels inside the link, after the `#`, which browsers
   never send to the server. Anyone with the link can read it.
-- **Embeds**: a plain iframe, or a 9.5 kB SDK that sizes the frame, replaces the
+- **Embeds**: a plain iframe, or a 9.6 kB SDK that sizes the frame, replaces the
   CV, and reports what the reader does.
 
 ## How it is built
