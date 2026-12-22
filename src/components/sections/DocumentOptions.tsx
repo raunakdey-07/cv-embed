@@ -18,7 +18,7 @@ export function DocumentOptionsSection({ options, template, onTemplateChange, on
         <label>Preview template
           <select value={template} onChange={(e) => onTemplateChange(e.target.value as TemplateName)}>
             <option value="minimal">Minimal: single column</option>
-            <option value="compact">Compact: two-column preview</option>
+            <option value="compact">Compact: two columns, on screen only</option>
           </select>
         </label>
         <label>Header Alignment
@@ -82,7 +82,7 @@ export function DocumentOptionsSection({ options, template, onTemplateChange, on
           </select>
         </label>
       </div>
-      <p className="field-help">Compact changes the live preview. PDF and DOCX use the ATS-friendly single-column layout.</p>
+      <p className="field-help">PDF and Word always use one column, which applicant tracking systems read best. PDF uses the font you pick. Word uses the closest font that every computer has.</p>
     </section>
   )
 }

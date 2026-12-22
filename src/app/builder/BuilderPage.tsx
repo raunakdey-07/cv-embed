@@ -11,6 +11,7 @@ import { ProjectsSection } from '../../components/sections/Projects'
 import { SkillsSection } from '../../components/sections/Skills'
 import { SummarySection } from '../../components/sections/Summary'
 import { VolunteeringSection } from '../../components/sections/Volunteering'
+import { TemplateRenderer } from '../../components/templates/TemplateRenderer'
 import { SectionNav, type NavSection } from '../../components/ui/SectionNav'
 import { getOrderedSectionIds } from '../../lib/contentChecks'
 import { resolveNextActionSection, type BuilderSectionId } from '../../lib/nextAction'
@@ -24,6 +25,7 @@ import { ReadinessStrip } from './ReadinessStrip'
 import { getSectionFromIssue, SECTION_NAV, type SectionId } from './sections'
 import { useDraft } from './useDraft'
 import { useExports } from './useExports'
+import { useIsPrinting } from './useIsPrinting'
 import { useMediaQuery } from './useMediaQuery'
 import { useNotice } from './useNotice'
 import { usePageCount } from './usePageCount'
@@ -63,6 +65,8 @@ export function BuilderPage() {
       'error',
     )
   }, [draftStatus, draftPreserved, showNotice])
+
+  const isPrinting = useIsPrinting()
 
   // Counting pages loads the PDF engine, so it waits for a sign that someone is
   // about to export or share.
@@ -407,6 +411,7 @@ export function BuilderPage() {
           onImport={() => fileRef.current?.click()}
         />
       ) : null}
+      {isPrinting ? <div className="print-sheet"><TemplateRenderer resume={resume} /></div> : null}
     </main>
   )
 }
