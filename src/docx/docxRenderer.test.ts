@@ -42,6 +42,37 @@ describe('DOCX export', () => {
     expect(positions).toEqual([...positions].sort((a, b) => a - b))
   })
 
+  it('drops nothing: every value in every section reaches the file', async () => {
+    const dates = { startDate: '2023-01', endDate: '2024-02' }
+    const full = {
+      basics: {
+        name: 'v-name', headline: 'v-headline', email: 'v-email', phone: 'v-phone', location: 'v-location', summary: 'v-summary',
+        links: [{ label: 'v-link', url: 'https://example.com/link' }],
+      },
+      education: [{ institution: 'v-school', degree: 'v-degree', field: 'v-field', cgpa: '9.1', location: 'v-campus', ...dates }],
+      experience: [{ company: 'v-company', role: 'v-role', location: 'v-office', bullets: ['v-work'], ...dates }],
+      projects: [{ title: 'v-project', projectLink: 'https://example.com/live', repoLink: 'https://example.com/repo', techStack: ['v-tech'], bullets: ['v-built'], ...dates }],
+      skills: { languages: ['v-language'], frameworks: ['v-framework'], tools: ['v-tool'], other: ['v-other'] },
+      certifications: [{ title: 'v-cert', issuer: 'v-issuer', date: '2024-03', credentialId: 'v-id', credentialUrl: 'https://example.com/cert' }],
+      accomplishments: [{ title: 'v-award', organization: 'v-body', location: 'v-stage', bullets: ['v-won'], ...dates }],
+      activities: [{ role: 'v-captain', organization: 'v-club', location: 'v-field-house', referenceUrl: 'https://example.com/ref', ...dates }],
+      volunteering: [{ role: 'v-helper', organization: 'v-charity', location: 'v-town', bullets: ['v-helped'], ...dates }],
+      publications: [{ title: 'v-paper', venue: 'v-journal', date: '2024-04', url: 'https://example.com/paper' }],
+    }
+    const { document } = await render(full)
+
+    const values: string[] = []
+    const collect = (value: unknown): void => {
+      if (typeof value === 'string' && value.startsWith('v-')) values.push(value)
+      else if (value && typeof value === 'object') Object.values(value).forEach(collect)
+    }
+    collect(full)
+    expect(values.length).toBeGreaterThan(35)
+    expect(values.filter((value) => !document.includes(value))).toEqual([])
+    expect(document).toContain('CGPA 9.1')
+    expect(document).toContain('Jan 2023 - Feb 2024')
+  })
+
   it('never writes characters that make the file unreadable', async () => {
     const { document } = await render({
       basics: { name: 'Ada' },

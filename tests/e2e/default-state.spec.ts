@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
+import type { Resume } from '../../src/types/resume'
 
-function resumeWith(overrides: Record<string, unknown> = {}) {
+function resumeWith(overrides: Partial<Resume> = {}): Resume {
   const now = new Date().toISOString()
   return {
     meta: {
@@ -170,8 +171,8 @@ test('a link that is not a URL is reported to the user', async ({ page }) => {
 test('an unreadable saved draft is preserved instead of being overwritten', async ({ page }) => {
   // A draft written by a different app version: the shape parses but the schema
   // rejects it, which is the realistic way a saved CV becomes unreadable.
-  const future = resumeWith()
-  future.meta.version = '99.0'
+  const current = resumeWith()
+  const future = { ...current, meta: { ...current.meta, version: '99.0' } }
   const corrupt = JSON.stringify(future)
 
   await page.addInitScript((value) => {
