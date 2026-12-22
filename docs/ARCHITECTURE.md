@@ -28,7 +28,7 @@ flowchart LR
 | --- | --- |
 | `src/types`, `src/schema` | What a CV is, and what counts as an error or a warning |
 | `src/lib` | Rules with no interface: normalising, dates, links, storage, export text |
-| `src/app/builder` | The editor. `useDraft` decides what is saved and when |
+| `src/app/builder` | The editor. `BuilderPage` lays it out; `useDraft` decides what is saved and when, and the other hooks and panels own one job each |
 | `src/app/embed` | The read-only page that other sites frame |
 | `src/components/templates` | A CV drawn as HTML, for the preview and the embed |
 | `src/pdf`, `src/docx` | A CV written to a file |

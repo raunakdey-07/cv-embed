@@ -147,11 +147,3 @@ export function loadEmbedResume(resumeId: string): Resume | null {
 export function loadActiveEmbedId(): string | null {
   return readRaw(window.localStorage, ACTIVE_EMBED_KEY)
 }
-
-export function loadPublicBaseUrl(): string {
-  return readRaw(window.localStorage, 'cv-embed:public-base-url') ?? ''
-}
-
-export function savePublicBaseUrl(value: string): boolean {
-  return writeRaw(window.localStorage, 'cv-embed:public-base-url', value)
-}
