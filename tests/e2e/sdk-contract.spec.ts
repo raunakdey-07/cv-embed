@@ -739,6 +739,30 @@ test.describe('SDK bridge security', () => {
     await expect(embed.getByRole('link', { name: 'Open in Builder' })).toHaveCount(0)
   })
 
+  test('a last message from the old page does not take the commands meant for the new one', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'desktop-only flow')
+    await mountHost(page)
+    await expect.poll(() => countKind(page, 'ready')).toBeGreaterThan(0)
+
+    // The old page keeps talking until the moment it is replaced.
+    await (await embedFrame(page)).evaluate(() => {
+      const embedId = new URL(window.location.href).searchParams.get('embedId')
+      const message = { source: 'cv-embed', version: '2', event: 'heightChange', embedId, payload: { height: 777 } }
+      const talk = () => window.parent.postMessage(message, '*')
+      window.setInterval(talk, 1)
+      window.addEventListener('pagehide', talk)
+    })
+    await page.evaluate((resume) => {
+      const { __instance } = window as unknown as { __instance: CVEmbedInstance }
+      __instance.update({ resumeData: { ...resume, basics: { ...resume.basics, name: 'From Update' } } })
+      __instance.send('setOptions', { showDownload: false })
+    }, RESUME)
+
+    const embed = page.frameLocator('#sdk-target iframe')
+    await expect(embed.locator('.resume-template h1')).toHaveText('From Update')
+    await expect(embed.getByRole('link', { name: 'Open in Builder' })).toHaveCount(0)
+  })
+
   test('reports a missing CV, then sizes the frame once the host supplies one', async ({ page, isMobile }) => {
     test.skip(isMobile, 'desktop-only flow')
     await mountHost(page, { resumeData: undefined, resumeId: 'does-not-exist' })

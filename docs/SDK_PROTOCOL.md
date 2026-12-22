@@ -21,7 +21,7 @@ bug.
 this SDK speaks, and `CVEmbed.version` reports the SDK package version. The two
 are independent: a patch release of the SDK does not change `version`.
 
-`embedId` is generated per instance and is in every message in both
+`embedId` is generated for each document the frame loads, and is in every message in both
 directions. A message carrying a different `embedId` is dropped, so several
 embeds can share a page without seeing each other's traffic.
 
