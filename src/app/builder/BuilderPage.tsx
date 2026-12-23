@@ -26,7 +26,6 @@ import { useExports } from './useExports'
 import { useIsPrinting } from './useIsPrinting'
 import { useMediaQuery } from './useMediaQuery'
 import { useNotice } from './useNotice'
-import { usePageCount } from './usePageCount'
 
 type View = 'edit' | 'preview'
 
@@ -55,9 +54,12 @@ export function BuilderPage() {
   const activeSection = useActiveSection(showForm)
   const isPrinting = useIsPrinting()
 
-  // Counting pages loads the PDF engine, so it waits for a sign that someone is
-  // about to export or share.
-  const pageCount = usePageCount(resume, exportOpen || embedOpen)
+  // Someone is about to export, so the PDF engine starts loading. If that fails,
+  // pressing PDF says so.
+  const isBlank = isBlankResume(resume)
+  useEffect(() => {
+    if (exportOpen && !isBlank) import('../../pdf/pdfRenderer').catch(() => {})
+  }, [exportOpen, isBlank])
 
   const validation = useMemo(() => validateResume(resume), [resume])
   const readiness = useMemo(() => measureReadiness(resume), [resume])
@@ -95,6 +97,7 @@ export function BuilderPage() {
 
   const changeView = useCallback((next: View) => {
     if (next === view) return
+    setOpenSheet(null)
     scrollPositions.current[view] = window.scrollY
     setView(next)
   }, [view])
@@ -181,6 +184,15 @@ export function BuilderPage() {
   const tabs = (['basics', ...getOrderedSectionIds(resume).filter((id) => options.showSections[id])] as SectionId[])
     .map((id) => ({ id, label: labels.get(id) ?? id, active: id === activeSection }))
 
+  const formatSheet = (
+    <DocumentOptionsSection
+      options={options}
+      template={resume.meta.template}
+      onTemplateChange={(template) => setResume((previous) => ({ ...previous, meta: { ...previous.meta, template } }))}
+      onChange={(next) => setOptions(() => next)}
+    />
+  )
+
   return (
     <>
       <AppHeader status={<SaveStatus state={draft.saveState} savedAt={draft.savedAt} />}>
@@ -203,7 +215,7 @@ export function BuilderPage() {
               readiness={readiness}
               validation={validation}
               nextSection={nextSection}
-              isEmpty={isBlankResume(resume)}
+              isEmpty={isBlank}
               onFixNext={fixNext}
             />
             <SectionNav
@@ -215,20 +227,21 @@ export function BuilderPage() {
               onToggleSection={toggleSection}
               onMoveSection={moveSection}
               onSelect={(id) => goTo(id as SectionId)}
-              formatSheet={
-                <DocumentOptionsSection
-                  options={options}
-                  template={resume.meta.template}
-                  onTemplateChange={(template) => setResume((previous) => ({ ...previous, meta: { ...previous.meta, template } }))}
-                  onChange={(next) => setOptions(() => next)}
-                />
-              }
+              formatSheet={formatSheet}
             />
             <SectionForms resume={resume} setResume={setResume} activeSection={activeSection} />
           </section>
         ) : null}
 
-        {showPreview ? <PreviewPane resume={resume} animate={isNarrow} pageCount={pageCount} /> : null}
+        {showPreview ? (
+          <PreviewPane
+            resume={resume}
+            isNarrow={isNarrow}
+            formatOpen={openSheet === 'format'}
+            onFormatOpenChange={(open) => setOpenSheet(open ? 'format' : null)}
+            formatSheet={formatSheet}
+          />
+        ) : null}
 
         {isNarrow ? (
           <div className="mobile-view-toggle" role="group" aria-label="Builder view">

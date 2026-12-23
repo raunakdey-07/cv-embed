@@ -31,6 +31,10 @@ for (const { family, regular, bold } of EMBEDDED) {
   })
 }
 
+// The engine would split "PostgreSQL" into "Post-gresql". Nobody typed that hyphen,
+// and an applicant tracking system would not find the word.
+Font.registerHyphenationCallback((word) => [word])
+
 /** Helvetica and Times are built into every PDF reader, so they are not embedded. */
 export const PDF_FONT_FAMILY: Record<DocumentOptions['fontFamily'], string> = {
   satoshi: 'Bricolage Grotesque',

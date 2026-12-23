@@ -1,4 +1,18 @@
-import type { Resume } from '../types/resume'
+import type { Resume, ResumeSectionKey } from '../types/resume'
+
+/** The headings on the CV: on screen, in the PDF and in the Word file. */
+export const SECTION_HEADINGS: Record<ResumeSectionKey, string> = {
+  summary: 'Summary',
+  education: 'Education',
+  experience: 'Experience',
+  projects: 'Projects',
+  skills: 'Skills',
+  certifications: 'Certifications',
+  accomplishments: 'Accomplishments',
+  activities: 'Extra-curricular Activities',
+  volunteering: 'Volunteering',
+  publications: 'Publications',
+}
 
 // Characters XML 1.0 cannot carry at all, even escaped. Text pasted from Word
 // or a PDF often brings a vertical tab or form feed along, invisible in the

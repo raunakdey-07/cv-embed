@@ -39,7 +39,6 @@
 }
 
 .resume-preview-canvas { position: relative; }
-.resume-preview-canvas .resume-template { min-height: 440px; }
 
 .preview-empty {
   position: absolute;
@@ -135,6 +134,8 @@
 
 .draft-banner p { flex: 1 1 280px; }
 .draft-banner-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.draft-banner-actions .secondary-btn { background: var(--surface-3); color: var(--text); }
+.draft-banner-actions .secondary-btn:hover { background: var(--surface-on); }
 
 /* ── Messages ── */
 
@@ -439,6 +440,87 @@
   border: 0;
   border-radius: var(--r-lg);
   background: #ffffff;
+}
+
+/* ── The preview on narrow screens ──
+   The page fills the width, so its text is small. Read shows it at full size. */
+
+.zoom-switch {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--surface-2);
+}
+
+.zoom-switch button {
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 7px;
+  font-size: 14px;
+  color: var(--text-2);
+}
+
+.zoom-switch button[aria-pressed='true'],
+.preview-format[aria-expanded='true'] { background: var(--surface-on); color: var(--text); }
+.zoom-switch button[aria-pressed='true'] { font-weight: 600; }
+
+@media (max-width: 900px) {
+  .right-pane.panel { padding: 0; }
+
+  .preview-head {
+    position: sticky;
+    top: var(--header-h);
+    z-index: 20;
+    gap: 10px;
+    margin: -8px -8px 2px;
+    padding: 8px 8px 8px 12px;
+    background: var(--bg);
+  }
+
+  /* The Preview tab is lit right below. */
+  .preview-head .section-title { position: absolute; clip-path: inset(50%); }
+  .page-indicator { flex: 1; font-size: 13px; }
+  .preview-format { width: 40px; height: 40px; background: var(--surface-2); }
+
+  /* Without this, a double tap waits to see whether the browser should zoom. */
+  .resume-preview-canvas { touch-action: manipulation; }
+
+  .resume-preview-canvas.is-zoomed {
+    margin: 0 -8px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+
+  /* Covers the lower half, so the page above changes in plain view. */
+  .preview-format-sheet {
+    position: fixed;
+    inset: auto 0 calc(var(--bar-h) + env(safe-area-inset-bottom));
+    z-index: 44;
+    max-height: 46vh;
+    max-height: 46dvh;
+    padding: 0 16px 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--surface-3);
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.45);
+  }
+
+  .preview-format-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0 -16px;
+    padding: 8px 10px 6px 16px;
+    background: var(--surface-3);
+  }
+
+  .preview-format-head .organize-sheet-title { margin: 0; }
+  .preview-format-sheet .panel { padding: 0; background: none; }
+  .right-pane:has(.preview-format-sheet) .resume-preview-canvas { padding-bottom: 46vh; }
 }
 
 /* ── Edit and Preview on narrow screens ── */
