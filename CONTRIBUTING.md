@@ -2,8 +2,8 @@
 
 ## Set up
 
-Node 22.18 or newer (`.nvmrc`). The build scripts import TypeScript directly,
-which older versions cannot do.
+Node 26 (`.nvmrc`). CI uses the same version, and so does Vercel, through
+`engines` in `package.json`. Change the two together.
 
 ```bash
 npm ci
@@ -32,8 +32,6 @@ files. To do the same: `npm run build && E2E_TARGET=build npm run test:e2e`.
 - **The right kind of test.** Rules about data go in unit tests next to the code
   in `src/lib` and `src/schema`. Anything about screens, storage, frames or
   downloads goes in `tests/e2e`, in a real browser.
-- **A rebuilt SDK**, if `sdk/` or its dependencies changed: `npm run build:sdk`,
-  then commit `public/sdk.js`. The build fails if you forget.
 - **Measurements for performance claims**, recorded in `docs/PERFORMANCE.md`.
 - **One subject per pull request**, titled like the existing ones:
   `fix(drafts): …`, `perf(sdk): …`, `docs: …`, `ci: …`, `deps: …`.

@@ -7,21 +7,20 @@ matters because later gates assume earlier ones:
 
 ```bash
 npm run lint          # ESLint over src, sdk, scripts, tests
-npm run build         # tsc -b, vite build, then two artifact checks
+npm run build         # tsc -b, vite build with sdk.js, then a check of the result
 npm run test:coverage # vitest, including the bridge protocol schemas
 npm run test:e2e      # Playwright: Chromium desktop/mobile + Firefox
 npm audit --omit=dev
 git diff --check
 ```
 
-`npm run build` is not just a bundler step. After `vite build` it runs two
-checks that fail the build:
+`npm run build` is not just a bundler step. Two scripts can fail it:
 
 - `scripts/check-production-build.mjs` fails if the production entry imports the
-  PDF renderer eagerly. The first visit must not pay for it.
-- `scripts/build-sdk.mjs --check` fails if `public/sdk.js` differs from a fresh
-  build of `sdk/`, or if the generated global no longer exposes `render`,
-  `version`, or `protocolVersion`.
+  PDF renderer eagerly, because the first visit must not pay for it, or if the
+  build has no `sdk.js`.
+- `scripts/sdk-plugin.ts` fails if `sdk.js` no longer exposes `render`, `version`
+  or `protocolVersion`, or grows past 12 kB gzipped.
 
 CI runs the same commands on every push and pull request. Its browser tests use
 the files the build produced, not the dev server.
@@ -36,8 +35,7 @@ Two independent versions, both defined in `sdk/protocol.ts`:
 | `PROTOCOL_VERSION` | the wire format | any breaking change to a message contract |
 
 `SDK_VERSION` is the only one of the two that ships: `CVEmbed.version` reads it
-and `npm run check:sdk` fails the build if the built artifact reports anything
-else. The `version` in `package.json` is not part of that contract, because the
+and the build fails if the built script reports anything else. The `version` in `package.json` is not part of that contract, because the
 package is `private` and is never published. Bump `SDK_VERSION` when you want
 the artifact to declare a new release.
 
@@ -78,27 +76,29 @@ reason to carry.
 3. If the change is breaking, bump `PROTOCOL_VERSION` and `SDK_VERSION` to a
    major, and note the migration in the release notes.
 4. If the change is additive, bump only the minor or patch.
-5. Run `npm run build:sdk` and commit the regenerated `public/sdk.js`. The build
-   fails if you forget.
-6. Add coverage in `sdk/protocol.test.ts` and `tests/e2e/sdk-contract.spec.ts`.
+5. Add coverage in `sdk/protocol.test.ts` and `tests/e2e/sdk-contract.spec.ts`.
    Both drive the real artifact, not a copy of the behaviour.
 
-## Artifact: `public/sdk.js`
+## Artifact: `sdk.js`
 
-Checked into the repository and built from `sdk/index.ts`, so it is regenerated
-rather than edited. `npm run build` runs `scripts/build-sdk.mjs --check`, which
-fails when the committed file differs from a fresh build.
+Built from `sdk/index.ts` as part of every Vite build, so it is never edited or
+committed. In development `/sdk.js` is built when it is asked for.
 
 It is minified, with `keepNames` so stack traces still name their functions and
-no source map. That was a measured change, not an assumption: the numbers
-are in `docs/PERFORMANCE.md`, and the build fails if the file grows past 12 kB
-gzip. The source map would add roughly 400 kB to the repository to
-serve a debugging aid for a four-member public surface, and the SDK types and
-`docs/SDK_PROTOCOL.md` are the debugging path. Errors reach hosts through
-`onError` codes rather than as throws from inside a minified frame.
+no source map. That was a measured change, not an assumption: the numbers are in
+`docs/PERFORMANCE.md`. Errors reach hosts through `onError` codes rather than as
+throws from inside a minified frame.
 
 If you revisit any of that, re-run `npm run measure` before and after and put
 the numbers in `docs/PERFORMANCE.md`, as with any other performance decision.
+
+## Routine updates
+
+Dependabot opens its pull requests once a month, grouped, and at once for a
+security fix. When CI is green, merge them. Nothing has to be rebuilt by hand.
+
+Node is the one thing it does not follow. Each year or two, change `.nvmrc`,
+`engines` and `@types/node` together. Node 26 is supported until April 2029.
 
 ## Release checklist
 
@@ -106,7 +106,6 @@ the numbers in `docs/PERFORMANCE.md`, as with any other performance decision.
 - [ ] `npm audit --omit=dev` reports no high or critical advisories
 - [ ] `npm run measure` run against the production build; numbers recorded in
       `docs/PERFORMANCE.md` if they moved
-- [ ] `public/sdk.js` regenerated and committed
 - [ ] `docs/SDK_PROTOCOL.md` matches the schemas
 - [ ] `PROTOCOL_VERSION` bumped if, and only if, the wire format changed
 - [ ] `CHANGELOG.md`: the Unreleased heading becomes the version and date

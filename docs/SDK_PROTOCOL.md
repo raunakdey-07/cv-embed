@@ -271,7 +271,7 @@ What this does **not** give you:
 
 ## Testing
 
-`tests/e2e/sdk-contract.spec.ts` drives the built `public/sdk.js` against the
+`tests/e2e/sdk-contract.spec.ts` drives the built `sdk.js` against the
 real embed route. It covers the handshake, every host command, every event, and
 the rejection paths: wrong window, wrong origin, wrong `embedId`, wrong source,
 unknown names, bad payloads, foreign versions, oversized heights, commands sent

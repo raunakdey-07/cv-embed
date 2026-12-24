@@ -1,30 +1,36 @@
-# Weekly dependency updates, grouped so a week is a pull request or two.
+# Once a month, in as few pull requests as possible. Every one of them is safe to
+# merge when CI is green: nothing has to be rebuilt or committed by hand.
 #
-# zod and vite are in a group of their own because they end up inside
-# public/sdk.js, which is committed. `npm run check:sdk` fails on their pull
-# request until the file is rebuilt: check the branch out, run
-# `npm run build:sdk`, commit public/sdk.js and push.
+# Security updates do not wait for the schedule. GitHub opens them as soon as a
+# fix exists, if "Dependabot security updates" is on in the repository settings.
 version: 2
 
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
-      day: monday
-    open-pull-requests-limit: 5
+      interval: monthly
+    # A broken or hijacked release is usually withdrawn within days.
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: deps
     ignore:
       # The types follow the Node version in .nvmrc, not the newest Node.
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
     groups:
+      security:
+        applies-to: security-updates
+        patterns: ['*']
       # These only work in matching versions, so their majors arrive together.
-      sdk-bundle:
-        patterns: [zod, vite, '@vitejs/*', esbuild, rolldown]
+      react:
+        patterns: [react, react-dom, '@types/react', '@types/react-dom']
+      vite:
+        patterns: [vite, '@vitejs/*', vitest, '@vitest/*']
       eslint:
-        patterns: [eslint, '@eslint/*', eslint-plugin-*, typescript-eslint]
-      vitest:
-        patterns: [vitest, '@vitest/*']
+        patterns: [eslint, '@eslint/*', eslint-plugin-*, typescript-eslint, globals]
       # Any other major stays on its own, because it is usually a migration.
       everything-else:
         patterns: ['*']
@@ -34,6 +40,10 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci
     groups:
       actions:
-        patterns: ["*"]
+        patterns: ['*']

@@ -1,10 +1,11 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { sdkScript } from './scripts/sdk-plugin.ts'
 import { vercelHeaders } from './scripts/vercel-headers.ts'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), vercelHeaders()],
+  plugins: [react(), sdkScript(), vercelHeaders()],
   build: {
     modulePreload: false,
     chunkSizeWarningLimit: 1800,

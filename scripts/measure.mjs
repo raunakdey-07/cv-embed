@@ -1,4 +1,4 @@
-import { chromium } from 'playwright'
+import { chromium } from '@playwright/test'
 
 /**
  * User-facing latency baseline for the production build.

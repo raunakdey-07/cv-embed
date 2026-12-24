@@ -42,16 +42,16 @@ export function assertPublicSurface(code: string): void {
 
   const api = context.CVEmbed as Record<string, unknown> | undefined
   if (!api || typeof api !== 'object') {
-    throw new Error('public/sdk.js does not define a window.CVEmbed object.')
+    throw new Error('sdk.js does not define a window.CVEmbed object.')
   }
   if (typeof api.render !== 'function') {
-    throw new Error('public/sdk.js no longer exposes CVEmbed.render. Hosts depend on it.')
+    throw new Error('sdk.js no longer exposes CVEmbed.render. Hosts depend on it.')
   }
   if (api.version !== SDK_VERSION) {
-    throw new Error(`public/sdk.js reports SDK version ${JSON.stringify(api.version)}, expected ${SDK_VERSION}.`)
+    throw new Error(`sdk.js reports SDK version ${JSON.stringify(api.version)}, expected ${SDK_VERSION}.`)
   }
   if (api.protocolVersion !== PROTOCOL_VERSION) {
-    throw new Error(`public/sdk.js reports protocol ${JSON.stringify(api.protocolVersion)}, expected ${PROTOCOL_VERSION}.`)
+    throw new Error(`sdk.js reports protocol ${JSON.stringify(api.protocolVersion)}, expected ${PROTOCOL_VERSION}.`)
   }
 
   // The documented argument errors are part of the contract too: a host that
