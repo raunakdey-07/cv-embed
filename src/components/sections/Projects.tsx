@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { IconCode, IconPlus, IconX } from '../ui/Icons'
+import { IconPlus, IconX } from '../ui/Icons'
 import { parseCommaList } from '../../lib/utils'
 import type { ProjectItem } from '../../types/resume'
 import { BulletList } from './BulletList'
@@ -61,7 +61,6 @@ export function ProjectsSection({ projects, onChange }: ProjectsSectionProps) {
   return (
     <section className="panel">
       <div className="section-head">
-        <IconCode size={16} />
         <h2 className="section-title">Projects</h2>
         <span className="count-badge">{projects.length}</span>
         <button type="button" className="ghost-add" title="Add project" aria-label="Add project" onClick={add}><IconPlus size={14} /></button>

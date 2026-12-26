@@ -19,7 +19,7 @@ test.describe('keyboard-only workflow', () => {
   test('skip link is the first stop and moves focus into the editor', async ({ page, isMobile }) => {
     test.skip(isMobile, 'desktop-only flow')
     await page.goto('/builder')
-    await expect(page.getByText('Resume Readiness')).toBeVisible()
+    await expect(page.locator('.completion-strip')).toBeVisible()
 
     await page.keyboard.press('Tab')
     const firstStop = await page.evaluate(() => {
@@ -36,7 +36,7 @@ test.describe('keyboard-only workflow', () => {
   test('every interactive control is reachable and shows a focus ring', async ({ page, isMobile }) => {
     test.skip(isMobile, 'desktop-only flow')
     await page.goto('/builder')
-    await expect(page.getByText('Resume Readiness')).toBeVisible()
+    await expect(page.locator('.completion-strip')).toBeVisible()
 
     // Walk the header controls the keyboard has to pass through.
     for (const label of ['Import resume JSON', 'Embed resume']) {
@@ -55,7 +55,7 @@ test.describe('keyboard-only workflow', () => {
   test('section navigation works with the keyboard and moves focus to the field', async ({ page, isMobile }) => {
     test.skip(isMobile, 'desktop-only flow')
     await page.goto('/builder')
-    await expect(page.getByText('Resume Readiness')).toBeVisible()
+    await expect(page.locator('.completion-strip')).toBeVisible()
 
     const summaryTab = page.locator('.nav-tab', { hasText: 'Summary' })
     await summaryTab.focus()
@@ -69,7 +69,7 @@ test.describe('keyboard-only workflow', () => {
   test('a section can be filled in entirely with the keyboard', async ({ page, isMobile }) => {
     test.skip(isMobile, 'desktop-only flow')
     await page.goto('/builder')
-    await expect(page.getByText('Resume Readiness')).toBeVisible()
+    await expect(page.locator('.completion-strip')).toBeVisible()
 
     const name = page.locator('input[name="name"]')
     await name.focus()
@@ -88,7 +88,7 @@ test.describe('keyboard-only workflow', () => {
   test('entries can be added and removed with the keyboard', async ({ page, isMobile }) => {
     test.skip(isMobile, 'desktop-only flow')
     await page.goto('/builder')
-    await expect(page.getByText('Resume Readiness')).toBeVisible()
+    await expect(page.locator('.completion-strip')).toBeVisible()
 
     await expect(page.locator('#section-experience')).toContainText('No experience added yet.')
     const add = page.getByRole('button', { name: 'Add experience' })
@@ -108,7 +108,7 @@ test.describe('keyboard-only workflow', () => {
   test('sections can be reordered and hidden from the keyboard', async ({ page, isMobile }) => {
     test.skip(isMobile, 'desktop-only flow')
     await page.goto('/builder')
-    await expect(page.getByText('Resume Readiness')).toBeVisible()
+    await expect(page.locator('.completion-strip')).toBeVisible()
 
     const organize = page.getByRole('button', { name: /Organize sections/i })
     await organize.focus()
@@ -152,7 +152,7 @@ test.describe('keyboard-only workflow', () => {
     }, new Date().toISOString())
 
     await page.goto('/builder')
-    await expect(page.getByText('Resume Readiness')).toBeVisible()
+    await expect(page.locator('.completion-strip')).toBeVisible()
     await expect(page.locator('.resume-template').first()).toContainText('Export User')
 
     const exportButton = page.locator('.tool-btn[title="Export resume"]')
@@ -173,7 +173,7 @@ test.describe('keyboard-only workflow', () => {
     await page.keyboard.press('Enter')
     await expect(page.locator('.export-dropdown')).toBeVisible()
 
-    const json = page.locator('.export-dropdown').getByText('JSON', { exact: false }).first()
+    const json = page.locator('.export-dropdown').getByRole('button', { name: /^JSON/ })
     await json.focus()
     const download = page.waitForEvent('download', { timeout: 30_000 })
     await page.keyboard.press('Enter')
@@ -183,7 +183,7 @@ test.describe('keyboard-only workflow', () => {
   test('focus never lands on an element that is hidden from sight', async ({ page, isMobile }) => {
     test.skip(isMobile, 'desktop-only flow')
     await page.goto('/builder')
-    await expect(page.getByText('Resume Readiness')).toBeVisible()
+    await expect(page.locator('.completion-strip')).toBeVisible()
 
     const hiddenStops: string[] = []
     for (let step = 0; step < 120; step += 1) {

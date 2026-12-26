@@ -43,7 +43,7 @@ export function BulletList({ label, name, bullets, max, onChange }: BulletListPr
       ))}
       {bullets.length < max ? (
         <button type="button" className="add-inline" onClick={() => onChange([...bullets, ''])}>
-          <IconPlus size={12} /> bullet
+          <IconPlus size={12} /> Add bullet
         </button>
       ) : null}
     </div>

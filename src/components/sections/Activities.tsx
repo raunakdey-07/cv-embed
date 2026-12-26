@@ -1,4 +1,4 @@
-import { IconFlag, IconPlus, IconX } from '../ui/Icons'
+import { IconPlus, IconX } from '../ui/Icons'
 import type { ActivityItem } from '../../types/resume'
 import { DateRange } from './DateFields'
 
@@ -17,7 +17,6 @@ export function ActivitiesSection({ activities, onChange }: ActivitiesSectionPro
   return (
     <section className="panel">
       <div className="section-head">
-        <IconFlag size={16} />
         <h2 className="section-title">Activities</h2>
         <span className="count-badge">{activities.length}</span>
         <button type="button" className="ghost-add" title="Add activity" aria-label="Add activity" onClick={add}><IconPlus size={14} /></button>

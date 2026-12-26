@@ -4,7 +4,7 @@ test('format sheet opens from nav Format tab', async ({ page, isMobile }) => {
   test.skip(isMobile, 'desktop-only flow (preview pane is toggle-based on mobile)')
 
   await page.goto('/builder')
-  await expect(page.getByText('Resume Readiness')).toBeVisible()
+  await expect(page.locator('.completion-strip')).toBeVisible()
 
   // No format panel in the form anymore.
   await expect(page.locator('#section-document-options')).toHaveCount(0)

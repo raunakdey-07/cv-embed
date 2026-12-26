@@ -25,7 +25,7 @@ test('order + visibility drive form, nav, and preview together', async ({ page, 
 
   await seed(page)
   await page.goto('/builder')
-  await expect(page.getByText('Resume Readiness')).toBeVisible()
+  await expect(page.locator('.completion-strip')).toBeVisible()
 
   // Form order initially: Education before Experience.
   const ids = await page.locator('.left-pane > div[id^="section-"]').evaluateAll(

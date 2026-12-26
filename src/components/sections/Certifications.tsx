@@ -1,4 +1,4 @@
-import { IconAward, IconPlus, IconX } from '../ui/Icons'
+import { IconPlus, IconX } from '../ui/Icons'
 import type { CertificationItem } from '../../types/resume'
 import { SingleDate } from './DateFields'
 
@@ -17,7 +17,6 @@ export function CertificationsSection({ certifications, onChange }: Certificatio
   return (
     <section className="panel">
       <div className="section-head">
-        <IconAward size={16} />
         <h2 className="section-title">Certifications</h2>
         <span className="count-badge">{certifications.length}</span>
         <button type="button" className="ghost-add" title="Add certification" aria-label="Add certification" onClick={add}><IconPlus size={14} /></button>

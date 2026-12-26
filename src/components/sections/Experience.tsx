@@ -1,4 +1,4 @@
-import { IconBriefcase, IconPlus, IconX } from '../ui/Icons'
+import { IconPlus, IconX } from '../ui/Icons'
 import type { ExperienceItem } from '../../types/resume'
 import { BulletList } from './BulletList'
 import { DateRange } from './DateFields'
@@ -20,7 +20,6 @@ export function ExperienceSection({ experience, onChange }: ExperienceSectionPro
   return (
     <section className="panel">
       <div className="section-head">
-        <IconBriefcase size={16} />
         <h2 className="section-title">Experience</h2>
         <span className="count-badge">{experience.length}</span>
         <button type="button" className="ghost-add" title="Add experience" aria-label="Add experience" onClick={add}><IconPlus size={14} /></button>

@@ -7,7 +7,7 @@ test.describe('Builder QoL flows', () => {
     await page.goto('/builder')
 
     await expect(page.getByText('Resume Readiness')).toBeVisible()
-    await expect(page.locator('.preview-head-main .section-title').getByText('Preview')).toBeVisible()
+    await expect(page.locator('.preview-head .section-title').getByText('Preview')).toBeVisible()
 
     const fixNext = page.getByRole('button', { name: /Fix next/i })
     await expect(fixNext).toBeVisible()
@@ -18,7 +18,6 @@ test.describe('Builder QoL flows', () => {
     // The header still shows its status states, but no page count: a fresh CV
     // has never been measured, and an unmeasured count has no UI at all.
     await expect(page.locator('.save-indicator')).toBeVisible()
-    await expect(page.locator('.score-pill')).toBeVisible()
     await expect(page.locator('.page-indicator')).toHaveCount(0)
   })
 
@@ -43,14 +42,17 @@ test.describe('Builder QoL flows', () => {
     await expect(previewTab).toHaveClass(/active/)
     await expect(page.locator('.right-pane')).toBeVisible()
     await expect(page.locator('.left-pane')).toHaveCount(0)
-    await expect(page.locator('.preview-head-main .section-title').getByText('Preview')).toBeVisible()
+    await expect(page.locator('.preview-head .section-title').getByText('Preview')).toBeVisible()
 
     // Back to Edit for the export-menu flow.
     await editTab.click()
     await expect(page.locator('.left-pane')).toBeVisible()
 
-    const exportButton = page.locator('.preview-head .tool-btn[title="Export resume"]')
-    await expect(exportButton).toHaveCount(0)
+    // Export is in reach from both views.
+    const exportButton = page.locator('.tool-btn[title="Export resume"]')
+    await expect(exportButton).toBeVisible()
+    await exportButton.click()
+    await expect(page.locator('.export-dropdown')).toBeInViewport({ ratio: 1 })
   })
 
   test('mobile: section nav organize sheet toggles visibility and order', async ({ page, isMobile }) => {

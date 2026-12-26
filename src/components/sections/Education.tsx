@@ -1,4 +1,4 @@
-import { IconGraduationCap, IconPlus, IconX } from '../ui/Icons'
+import { IconPlus, IconX } from '../ui/Icons'
 import type { EducationItem } from '../../types/resume'
 import { DateRange } from './DateFields'
 
@@ -17,7 +17,6 @@ export function EducationSection({ education, onChange }: EducationSectionProps)
   return (
     <section className="panel">
       <div className="section-head">
-        <IconGraduationCap size={16} />
         <h2 className="section-title">Education</h2>
         <span className="count-badge">{education.length}</span>
         <button type="button" className="ghost-add" title="Add education" aria-label="Add education" onClick={add}><IconPlus size={14} /></button>

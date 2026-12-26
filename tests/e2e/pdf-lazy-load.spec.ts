@@ -40,16 +40,14 @@ test.describe('PDF engine lazy loading', () => {
     })
 
     await page.goto('/builder')
-    await expect(page.getByText('Resume Readiness')).toBeVisible()
+    await expect(page.locator('.completion-strip')).toBeVisible()
 
     // Give any (incorrect) idle scheduling time to fire.
     await page.waitForTimeout(5000)
     expect(pdfRequests).toEqual([])
 
-    // Opening the export menu is the on-demand trigger (switch to Preview
-    // first — that's where the toolbar lives on mobile).
-    await page.locator('.mobile-view-toggle').getByRole('button', { name: 'Preview' }).click()
-    const exportButton = page.locator('.preview-head .tool-btn[title="Export resume"]')
+    // Opening the export menu is the on-demand trigger.
+    const exportButton = page.locator('.tool-btn[title="Export resume"]')
     await expect(exportButton).toBeVisible()
     await exportButton.click()
     await expect(page.locator('.export-dropdown')).toBeVisible()
@@ -66,11 +64,11 @@ test.describe('PDF engine lazy loading', () => {
     })
 
     await page.goto('/builder')
-    await expect(page.getByText('Resume Readiness')).toBeVisible()
+    await expect(page.locator('.completion-strip')).toBeVisible()
     await page.waitForTimeout(5000)
     expect(pdfRequests).toEqual([])
 
-    await page.locator('.preview-head .tool-btn[title="Export resume"]').click()
+    await page.locator('.tool-btn[title="Export resume"]').click()
     await expect(page.locator('.export-dropdown')).toBeVisible()
     await expect.poll(() => pdfRequests.length, { timeout: 15_000 }).toBeGreaterThan(0)
   })

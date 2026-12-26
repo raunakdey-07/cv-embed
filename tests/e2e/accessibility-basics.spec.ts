@@ -76,7 +76,7 @@ test('mobile import control opens a file chooser from either view', async ({ pag
   await page.goto('/builder')
   await page.getByRole('button', { name: 'Preview' }).click()
   const chooserPromise = page.waitForEvent('filechooser')
-  await page.locator('.tool-btn[title="Import resume JSON"]').click()
+  await page.locator('.header-import-btn').click()
   const chooser = await chooserPromise
   expect(chooser.isMultiple()).toBe(false)
 })
@@ -144,16 +144,16 @@ test('the readiness button says in words what is wrong and how much', async ({ p
 test('the save indicator announces state changes, not a ticking clock', async ({ page, isMobile }) => {
   test.skip(isMobile, 'desktop-only flow')
   await page.goto('/builder')
-  await expect(page.getByText('Resume Readiness')).toBeVisible()
+  await expect(page.locator('.completion-strip')).toBeVisible()
 
   // The relative timestamp is refreshed on a 15s interval. In a live region it
   // re-announced "Saved 4m ago" forever and buried the transitions that carry
   // meaning, so only the state word is announced now.
   const region = page.locator('.save-indicator [role="status"]')
-  await expect(region).toHaveText(/Draft saved|Saving draft|Draft not saved/)
+  await expect(region).toHaveText(/^(Draft saved|Saving draft|Draft not saved)$/)
   await expect(region).not.toContainText('ago')
 
-  const timestamp = page.locator('.save-indicator [aria-hidden="true"]')
+  const timestamp = page.locator('.save-indicator .save-text')
   await expect(timestamp).toContainText(/Saved|Saving/)
 })
 

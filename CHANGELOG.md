@@ -30,12 +30,22 @@ number; see [`docs/RELEASING.md`](docs/RELEASING.md).
 - Dates that cannot be read, or end before they start, are pointed out next to
   the field. `2024` and `06/2024` are read too.
 - Long bullets are never cut off, and iPhones no longer zoom in on them.
-- Field outlines are visible, and no interface text is smaller than 11 px.
+- No interface text is smaller than 11 px.
+- Long bullets no longer make the form wider than a phone.
 - Printing the builder or an embed prints the CV instead of the editor.
 
 ### Changed
 
+- A calmer look: one plain panel for each section, soft fields without outlines,
+  and a highlight only on the field in use.
 - `sdk.js` is 9.5 kB gzipped, down from 20.4 kB.
+- The preview, the section tabs and Export stay on screen while the form scrolls.
+- "Export PDF" is one labelled button at the top. Its arrow holds Word and JSON.
+- On phones, Edit and Preview sit at the bottom of the screen, each keeps its
+  place, and the Name field is visible without scrolling.
+- Embed opens as a dialog that shows one snippet at a time.
+- Messages float on screen. Errors stay until dismissed.
+- One readiness score instead of two, with the next step in words.
 - PDFs use the font you picked, instead of swapping it for Helvetica.
 - An embed is just the paper, with no dark frame around it.
 - Fonts come from this site. No visit is reported to a font host.

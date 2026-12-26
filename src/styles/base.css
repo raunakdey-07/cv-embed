@@ -1,0 +1,248 @@
+/* Colours, type and the few elements every screen shares. */
+
+:root {
+  --bg:           #0f1014;
+  --surface:      #16171d;
+  --surface-2:    #20222a;
+  --surface-3:    #262833;
+  /* Selected tabs and switches. */
+  --surface-on:   #383b49;
+  --field:        #22242d;
+  --field-hover:  #282a35;
+  --field-focus:  #1b1c23;
+  --border:       #24262f;
+  /* Around things that float: menus, sheets and messages. */
+  --border-float: #353846;
+  --text:         #eceef4;
+  --text-2:       #a9aebf;
+  --text-3:       #8a90a3;
+  --accent:       #a996ff;
+  --accent-hover: #c4b8ff;
+  /* Text on a solid accent button. 7.9:1. */
+  --on-accent:    #14101f;
+  --accent-dim:   rgba(124, 92, 252, 0.10);
+  --green:        #36d399;
+  --red:          #ef5f5f;
+  --red-dim:      rgba(239, 95, 95, 0.10);
+  --orange:       #f5a623;
+  --orange-dim:   rgba(245, 166, 35, 0.10);
+  --r-sm: 4px;
+  --r:    6px;
+  --r-lg: 8px;
+  --r-panel: 12px;
+  --shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+
+  --font-body:  'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
+  --font-label: 'Azeret Mono', ui-monospace, monospace;
+  --font-title: 'Syne', system-ui, sans-serif;
+
+  --header-h: 54px;
+  --bar-h: 0px;
+
+  font-family: var(--font-body);
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--bg);
+  color-scheme: dark;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; }
+
+body { min-width: 0; background: var(--bg); }
+
+a { color: var(--accent-hover); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+button {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  font-family: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+button:focus-visible,
+a:focus-visible,
+summary:focus-visible,
+pre:focus-visible {
+  outline: 2px solid var(--accent-hover);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 100;
+  transform: translateY(-150%);
+  padding: 8px 10px;
+  border-radius: var(--r);
+  background: var(--surface-3);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.skip-link:focus { transform: translateY(0); }
+
+/* ── Shell ── */
+
+.app-shell { min-height: 100vh; display: flex; flex-direction: column; }
+.app-shell.embed-shell { min-height: 0; }
+.app-shell.embed-shell .app-main { flex: 0 0 auto; }
+
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  height: var(--header-h);
+  padding: 0 max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left));
+  background: var(--bg);
+}
+
+.app-header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 10px;
+}
+
+.app-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.brand-row {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  min-width: 0;
+}
+
+.brand-row h1 {
+  font-family: var(--font-title);
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.app-main {
+  flex: 1;
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 14px 10px 10px;
+}
+
+.single-pane { max-width: 860px; }
+
+.panel {
+  padding: 20px 22px;
+  background: var(--surface);
+  border-radius: var(--r-panel);
+}
+
+/* ── Buttons ──
+   One solid violet button per screen: the thing people came to do. */
+
+.header-btn,
+.secondary-btn,
+.link-button,
+.primary-btn,
+.export-main,
+.export-more {
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 13px;
+  border-radius: var(--r);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background 0.12s, color 0.12s;
+}
+
+.header-btn,
+.secondary-btn,
+.link-button {
+  display: inline-flex;
+  align-items: center;
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+
+.header-btn:hover,
+.secondary-btn:hover,
+.link-button:hover {
+  background: var(--surface-3);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.header-btn { background: none; }
+
+.link-button { min-height: 44px; margin-top: 8px; }
+
+.primary-btn,
+.export-main,
+.export-more {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.primary-btn:hover,
+.export-main:hover:not(:disabled),
+.export-more:hover:not(:disabled) { background: var(--accent-hover); }
+
+.icon-btn {
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r);
+  color: var(--text-2);
+}
+
+.icon-btn:hover { background: var(--surface-3); color: var(--text); }
+
+@media (max-width: 640px) {
+  :root { --header-h: 50px; }
+
+  .app-header-inner { gap: 8px; padding: 0; }
+  .app-header-actions { gap: 6px; }
+  .brand-row { gap: 9px; }
+  .brand-row h1 { font-size: 15px; }
+}
+
+@media (max-width: 400px) {
+  .app-header-actions { gap: 4px; }
+  .brand-row { gap: 6px; }
+  .brand-row h1 { font-size: 13px; }
+}

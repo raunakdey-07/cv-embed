@@ -1,5 +1,4 @@
 import { AutoTextarea } from '../ui/AutoTextarea'
-import { IconFileText } from '../ui/Icons'
 
 interface SummarySectionProps {
   summary: string
@@ -10,7 +9,6 @@ export function SummarySection({ summary, onChange }: SummarySectionProps) {
   return (
     <section className="panel">
       <div className="section-head">
-        <IconFileText size={16} />
         <h2 className="section-title">Summary</h2>
       </div>
       <label>
