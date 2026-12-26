@@ -16,14 +16,13 @@ interface SdkWindow extends Window {
   __log: BridgeLog[]
 }
 
-type BridgeLog =
-  | { kind: 'ready'; payload: Record<string, unknown> }
-  | { kind: 'height'; height: number }
-  | { kind: 'validation'; payload: Record<string, unknown> }
-  | { kind: 'sectionFocus'; payload: Record<string, unknown> }
-  | { kind: 'export'; payload: Record<string, unknown> }
-  | { kind: 'error'; payload: Record<string, unknown> }
-  | { kind: 'message'; event: string; payload: Record<string, unknown> }
+/** `height` is set for height entries, `event` for raw messages, `payload` for the rest. */
+interface BridgeLog {
+  kind: 'ready' | 'height' | 'validation' | 'sectionFocus' | 'export' | 'error' | 'message'
+  height?: number
+  event?: string
+  payload?: Record<string, unknown>
+}
 
 const RESUME = {
   meta: {
@@ -91,12 +90,12 @@ async function mountHost(page: Page, config: Record<string, unknown> = {}) {
       resumeData: resume,
       height: 900,
       events: {
-        onReady: (payload) => log.push({ kind: 'ready', payload: payload as Record<string, unknown> }),
+        onReady: (payload) => log.push({ kind: 'ready', payload }),
         onHeightChange: ({ height }) => log.push({ kind: 'height', height }),
-        onValidationChange: (payload) => log.push({ kind: 'validation', payload: payload as Record<string, unknown> }),
-        onSectionFocus: (payload) => log.push({ kind: 'sectionFocus', payload: payload as Record<string, unknown> }),
-        onExport: (payload) => log.push({ kind: 'export', payload: payload as Record<string, unknown> }),
-        onError: (payload) => log.push({ kind: 'error', payload: payload as unknown as Record<string, unknown> }),
+        onValidationChange: (payload) => log.push({ kind: 'validation', payload }),
+        onSectionFocus: (payload) => log.push({ kind: 'sectionFocus', payload }),
+        onExport: (payload) => log.push({ kind: 'export', payload }),
+        onError: (payload) => log.push({ kind: 'error', payload: { ...payload } }),
         onMessage: (event) => log.push({ kind: 'message', event: event.event, payload: event.payload }),
       },
       ...overrides,
@@ -106,9 +105,7 @@ async function mountHost(page: Page, config: Record<string, unknown> = {}) {
 }
 
 const readLog = (page: Page) =>
-  page.evaluate(() => (window as unknown as SdkWindow).__log.map((entry) => (
-    entry.kind === 'height' ? { kind: 'height', height: entry.height } : entry
-  )))
+  page.evaluate(() => (window as unknown as SdkWindow).__log)
 
 const countKind = async (page: Page, kind: BridgeLog['kind']) =>
   (await readLog(page)).filter((entry) => entry.kind === kind).length
@@ -161,7 +158,7 @@ test.describe('SDK v2 protocol contract', () => {
     // ready is repeatable and idempotent: a repeat restates state, it does not
     // mean a second instance.
     for (const entry of (await readLog(page)).filter((item) => item.kind === 'ready')) {
-      expect((entry as { payload: Record<string, unknown> }).payload.protocolVersion).toBe('2')
+      expect(entry?.payload?.protocolVersion).toBe('2')
     }
 
     expect(await page.evaluate(() => (window as unknown as { __instance: CVEmbedInstance }).__instance.isReady())).toBe(true)
@@ -211,7 +208,7 @@ test.describe('SDK v2 protocol contract', () => {
     await expect.poll(async () => (await readLog(page)).filter((entry) => entry.kind === 'sectionFocus').length, { timeout: 10_000 })
       .toBeGreaterThan(0)
     const focus = (await readLog(page)).filter((entry) => entry.kind === 'sectionFocus').at(-1)
-    expect(typeof (focus as { payload: { section: string } }).payload.section).toBe('string')
+    expect(typeof focus?.payload?.section).toBe('string')
   })
 
   test('reports export when the reader takes the builder handoff', async ({ page, isMobile }) => {
@@ -224,7 +221,7 @@ test.describe('SDK v2 protocol contract', () => {
     await link.click({ modifiers: ['Alt'] })
     await expect.poll(async () => (await readLog(page)).filter((entry) => entry.kind === 'export').length).toBeGreaterThan(0)
     const exported = (await readLog(page)).find((entry) => entry.kind === 'export')
-    expect((exported as { payload: { action: string } }).payload.action).toBe('open-builder')
+    expect(exported?.payload?.action).toBe('open-builder')
   })
 })
 
@@ -258,7 +255,7 @@ test.describe('SDK host to embed commands', () => {
 
     await expect.poll(async () => (await readLog(page)).filter((entry) => entry.kind === 'error').length).toBeGreaterThan(0)
     const error = (await readLog(page)).find((entry) => entry.kind === 'error')
-    expect((error as { payload: { code: string } }).payload.code).toBe('resume-invalid')
+    expect(error?.payload?.code).toBe('resume-invalid')
     // The previous document is still on screen.
     await expect(page.frameLocator('#sdk-target iframe').locator('.resume-template').first()).toContainText('Contract User')
   })
@@ -285,7 +282,7 @@ test.describe('SDK host to embed commands', () => {
     })
     await expect.poll(async () => (await readLog(page)).filter((entry) => entry.kind === 'error').length).toBeGreaterThan(0)
     const error = (await readLog(page)).find((entry) => entry.kind === 'error')
-    expect((error as { payload: { code: string } }).payload.code).toBe('command-failed')
+    expect(error?.payload?.code).toBe('command-failed')
   })
 
   test('turns the download control off with setOptions', async ({ page, isMobile }) => {
@@ -368,16 +365,16 @@ test.describe('SDK host to embed commands', () => {
     })
 
     await expect.poll(async () => (await readLog(page)).filter((entry) => entry.kind === 'export').length).toBeGreaterThan(0)
-    const exported = (await readLog(page)).find((entry) => entry.kind === 'export') as { payload: Record<string, unknown> }
+    const exported = (await readLog(page)).find((entry) => entry.kind === 'export')
     // The host asked for docx. The reply has to say which request it is
     // answering, or a host that also sees reader-initiated handoffs cannot
     // tell its own request from someone else's click.
-    expect(exported.payload.requestedFormat).toBe('docx')
-    expect(exported.payload.action).toBe('open-builder')
+    expect(exported?.payload?.requestedFormat).toBe('docx')
+    expect(exported?.payload?.action).toBe('open-builder')
     // The route is the document itself, not a bare builder page: the fragment
     // carries the resume so the visitor arrives with their CV loaded.
-    expect(String(exported.payload.url)).toContain('/builder')
-    expect(String(exported.payload.url)).toContain('data=')
+    expect(String(exported?.payload?.url)).toContain('/builder')
+    expect(String(exported?.payload?.url)).toContain('data=')
   })
 
   test('reports a reader-initiated handoff as unrelated to any host request', async ({ page, isMobile }) => {
@@ -389,9 +386,9 @@ test.describe('SDK host to embed commands', () => {
 
     await link.click({ modifiers: ['Alt'] })
     await expect.poll(async () => (await readLog(page)).filter((entry) => entry.kind === 'export').length).toBeGreaterThan(0)
-    const exported = (await readLog(page)).find((entry) => entry.kind === 'export') as { payload: Record<string, unknown> }
-    expect(exported.payload.requestedFormat).toBeNull()
-    expect(exported.payload.url).toBeTruthy()
+    const exported = (await readLog(page)).find((entry) => entry.kind === 'export')
+    expect(exported?.payload?.requestedFormat).toBeNull()
+    expect(exported?.payload?.url).toBeTruthy()
   })
 
   test('refuses an unsupported export format and says why', async ({ page, isMobile }) => {
@@ -412,9 +409,9 @@ test.describe('SDK host to embed commands', () => {
     })
 
     await expect.poll(() => countKind(page, 'error')).toBeGreaterThan(0)
-    const error = (await readLog(page)).find((entry) => entry.kind === 'error') as { payload: Record<string, unknown> }
-    expect(error.payload.code).toBe('command-failed')
-    expect(String(error.payload.message)).toContain('pdf, docx, json')
+    const error = (await readLog(page)).find((entry) => entry.kind === 'error')
+    expect(error?.payload?.code).toBe('command-failed')
+    expect(String(error?.payload?.message)).toContain('pdf, docx, json')
     // Silence would leave the host waiting for an export that never comes.
     expect(await countKind(page, 'export')).toBe(0)
   })
@@ -435,8 +432,8 @@ test.describe('SDK host to embed commands', () => {
     })
 
     await expect.poll(() => countKind(page, 'error')).toBeGreaterThan(0)
-    const error = (await readLog(page)).find((entry) => entry.kind === 'error') as { payload: Record<string, unknown> }
-    expect(error.payload.code).toBe('command-failed')
+    const error = (await readLog(page)).find((entry) => entry.kind === 'error')
+    expect(error?.payload?.code).toBe('command-failed')
     expect(await countKind(page, 'export')).toBe(0)
     // The document the viewer is reading is untouched.
     await expect(frame.locator('.resume-template').first()).toContainText('Contract User')
@@ -465,8 +462,8 @@ test.describe('SDK host to embed commands', () => {
     // A normally sized document still gets a real route, which is the control
     // for the refusal: the two cases differ only in document size.
     await expect.poll(() => countKind(page, 'export')).toBeGreaterThan(0)
-    const exported = (await readLog(page)).find((entry) => entry.kind === 'export') as { payload: Record<string, unknown> }
-    expect(exported.payload.url).toContain('#data=')
+    const exported = (await readLog(page)).find((entry) => entry.kind === 'export')
+    expect(exported?.payload?.url).toContain('#data=')
   })
 })
 
@@ -482,7 +479,7 @@ test.describe('SDK bridge security', () => {
     // Same origin, correct shape, wrong source window.
     await page.evaluate(() => {
       const embedId = new URL(document.querySelector<HTMLIFrameElement>('#sdk-target iframe')!.src).searchParams.get('embedId')
-      document.getElementById('decoy-frame')!.contentWindow!.postMessage({
+      document.querySelector<HTMLIFrameElement>('#decoy-frame')!.contentWindow!.postMessage({
         source: 'cv-embed', version: '2', event: 'ready', embedId,
         payload: {
           protocolVersion: '2', sdkVersion: '2.1.0', mode: 'preview', resumeId: 'portable',
@@ -604,8 +601,8 @@ test.describe('SDK bridge security', () => {
 
     await expect.poll(() => countKind(page, 'error')).toBeGreaterThan(0)
     const error = (await readLog(page)).find((entry) => entry.kind === 'error')
-    expect((error as { payload: { code: string; fatal: boolean } }).payload.code).toBe('unsupported-protocol')
-    expect((error as { payload: { fatal: boolean } }).payload.fatal).toBe(true)
+    expect(error?.payload?.code).toBe('unsupported-protocol')
+    expect(error?.payload?.fatal).toBe(true)
   })
 
   test('ignores unknown and malformed commands from the host without touching state', async ({ page, isMobile }) => {
@@ -687,7 +684,7 @@ test.describe('SDK bridge security', () => {
 
     await expect.poll(() => countKind(page, 'error')).toBeGreaterThan(0)
     const error = (await readLog(page)).find((entry) => entry.kind === 'error')
-    expect((error as { payload: { code: string } }).payload.code).toBe('resume-invalid')
+    expect(error?.payload?.code).toBe('resume-invalid')
     await expect(frame.locator('.resume-template')).toContainText('Contract User')
   })
 
@@ -769,7 +766,7 @@ test.describe('SDK bridge security', () => {
 
     await expect.poll(async () => (await readLog(page))
       .filter((entry) => entry.kind === 'error')
-      .map((entry) => (entry as unknown as { payload: { code: string; fatal: boolean } }).payload),
+      .map((entry) => entry.payload),
     ).toContainEqual(expect.objectContaining({ code: 'resume-not-found', fatal: false }))
     expect(await countKind(page, 'height')).toBe(0)
 

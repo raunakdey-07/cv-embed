@@ -1,6 +1,9 @@
 import { defineConfig, devices } from '@playwright/test'
 
 const port = Number(process.env.PW_PORT || '4174')
+// CI tests the files that ship. Locally the dev server is quicker to start and
+// needs no build; set E2E_TARGET=build after `npm run build` to match CI.
+const testBuild = Boolean(process.env.CI) || process.env.E2E_TARGET === 'build'
 const baseURL = `http://127.0.0.1:${port}`
 
 // Cross-browser coverage for the behaviours that actually differ between
@@ -26,6 +29,7 @@ const FIREFOX_SUITE = [
 export default defineConfig({
   testDir: './tests/e2e',
   timeout: 45_000,
+  forbidOnly: Boolean(process.env.CI),
   expect: { timeout: 8_000 },
   use: {
     baseURL,
@@ -50,9 +54,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `npm run dev -- --host 127.0.0.1 --port ${port}`,
+    command: `npm run ${testBuild ? 'preview' : 'dev'} -- --host 127.0.0.1 --port ${port} --strictPort`,
     url: `${baseURL}/builder`,
-    reuseExistingServer: true,
+    reuseExistingServer: !testBuild,
     timeout: 120_000,
   },
 })

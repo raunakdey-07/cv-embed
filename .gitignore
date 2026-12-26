@@ -27,5 +27,8 @@ dist-ssr
 test-results/
 playwright-report/
 
+# Unit test coverage
+coverage/
+
 # Local AI-agent instructions are machine and workflow specific, not part of this repository.
 **/AGENTS.md

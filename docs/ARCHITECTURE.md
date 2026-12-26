@@ -1,0 +1,98 @@
+# Architecture
+
+CV-Embed is a static site. There is no server, database or account. The browser
+holds the CV, and links and files move it around.
+
+```mermaid
+flowchart LR
+  subgraph site["CV-Embed (static files)"]
+    builder["Builder<br/>src/app/builder"]
+    embed["Embed page<br/>src/app/embed"]
+    core["Schema and rules<br/>src/schema, src/lib"]
+    out["PDF and DOCX<br/>loaded when asked for"]
+  end
+  store[("localStorage")]
+  subgraph host["Someone else's page"]
+    sdk["sdk.js"]
+  end
+  builder --> core
+  embed --> core
+  builder --> out
+  builder <--> store
+  builder -- "link with the CV after #" --> embed
+  embed -- "Open in Builder" --> builder
+  sdk <-- "validated messages" --> embed
+```
+
+| Path | Responsibility |
+| --- | --- |
+| `src/types`, `src/schema` | What a CV is, and what counts as an error or a warning |
+| `src/lib` | Rules with no interface: normalising, dates, links, storage, export text |
+| `src/app/builder` | The editor. `useDraft` decides what is saved and when |
+| `src/app/embed` | The read-only page that other sites frame |
+| `src/components/templates` | A CV drawn as HTML, for the preview and the embed |
+| `src/pdf`, `src/docx` | A CV written to a file |
+| `sdk` | `protocol.ts` is the message contract, imported by both sides. `renderer.ts` is what hosts load |
+
+## Decisions
+
+### The CV travels inside the link
+
+A server would need accounts, deletion requests and running costs to store other
+people's personal data. Instead the CV is encoded after the `#`, which browsers
+do not send in the request, so it never reaches server logs.
+
+The cost: links are long, they cannot be revoked, and a changed CV needs a new
+link. CVs beyond one million encoded characters are refused.
+
+### Everything from outside goes through one function
+
+Links, imported files, stored drafts and messages from a host all pass through
+`normalizeResume`. It fills gaps from defaults, rejects wrong types and drops
+unknown fields, so the rest of the code can rely on a complete `Resume`.
+
+### A tab saves only the edits it made
+
+Several tabs share one draft. A tab with no unsaved edits never writes, not even
+while closing, and it follows what other tabs save. Two tabs being edited in the
+same second is still last write wins. Merging was not worth its complexity for a
+document with one author.
+
+A CV from a link is not saved over an existing one until the person says so.
+
+### The bridge fails closed
+
+The SDK and the embed share one protocol version. A mismatch is reported and
+nothing is guessed. Supporting several versions at once would need a test matrix
+that this project has no reason to carry. The full contract is in
+[`SDK_PROTOCOL.md`](SDK_PROTOCOL.md).
+
+The SDK holds commands until the frame has sent its first event, because
+browsers drop messages to a page that is not listening yet.
+
+### The built SDK is committed
+
+`public/sdk.js` is generated, but hosts load it by URL, so changes to it should
+be visible in review. `npm run build` fails if it does not match its source, if
+it loses a public function, or if it grows past 12 kB gzipped.
+
+### The PDF library loads on demand
+
+It is over 1.5 MB, more than everything else combined. The build fails if the
+first page imports it. Measurements are in [`PERFORMANCE.md`](PERFORMANCE.md).
+
+### Preview and files are drawn separately
+
+HTML, PDF and Word share the data rules but not the drawing code. A PDF printed
+from HTML would need a server or the browser's print dialog, and applicant
+tracking systems read simple one-column files more reliably. The cost is that a
+visual option has to be built up to three times, and some still differ.
+
+## Where the tests are
+
+- **Unit tests** sit next to the rules they cover, with a coverage floor.
+- **Browser tests** in `tests/e2e` cover screens, storage, frames and downloads.
+  CI runs them against the built files in Chromium, a phone-sized Chromium and
+  Firefox.
+- `tests/e2e/sdk-contract.spec.ts` drives the committed `sdk.js` against the real
+  embed page, including forged and malformed messages.
