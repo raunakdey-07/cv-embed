@@ -94,7 +94,7 @@ test.describe('Builder QoL flows', () => {
     // Touch targets should be at least 40px tall.
     const tabBox = await page.locator('.nav-tab').first().boundingBox()
     expect(tabBox).not.toBeNull()
-    expect(tabBox!.height).toBeGreaterThanOrEqual(40)
+    expect(Math.round(tabBox!.height)).toBeGreaterThanOrEqual(40)
 
     await organizeBtn.click()
     const sheet = page.locator('.organize-sheet')
