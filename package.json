@@ -17,8 +17,7 @@
     "test:unit": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
-    "test": "npm run test:unit && npm run test:e2e",
-    "bench:server": "node scripts/chromium-benchmark-server.mjs"
+    "test": "npm run test:unit && npm run test:e2e"
   },
   "dependencies": {
     "@fontsource/azeret-mono": "^5.3.1",

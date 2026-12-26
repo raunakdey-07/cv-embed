@@ -15,11 +15,12 @@ export function DocumentOptionsSection({ options, template, onTemplateChange, on
   return (
     <section className="panel format-panel">
       <div className="field-grid">
-        <label>Preview template
+        <label>Template
           <select value={template} onChange={(e) => onTemplateChange(e.target.value as TemplateName)}>
             <option value="minimal">Minimal: single column</option>
-            <option value="compact">Compact: two columns, on screen only</option>
+            <option value="compact">Compact: two columns</option>
           </select>
+          {template === 'compact' ? <span className="field-hint">Word files stay in one column.</span> : null}
         </label>
         <label>Header Alignment
           <select value={options.headerAlignment} onChange={(e) => update('headerAlignment', e.target.value as DocumentOptions['headerAlignment'])}>

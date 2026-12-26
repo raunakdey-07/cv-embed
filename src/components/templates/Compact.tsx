@@ -1,17 +1,15 @@
 import { getOrderedSectionIds } from '../../lib/contentChecks'
-import type { ResumeSectionKey } from '../../types/resume'
+import { isWideSection } from '../../lib/pageMetrics'
 import { ResumeIdentity, ResumeSection } from './ResumeParts'
 import { paperProps, type TemplateProps } from './templateProps'
-
-const WIDE_COLUMN: ResumeSectionKey[] = ['summary', 'experience', 'projects']
 
 /** Two columns: what someone has done on the left, everything else on the right. */
 export function CompactTemplate(props: TemplateProps) {
   const { resume } = props
   const order = getOrderedSectionIds(resume)
   const columns = [
-    order.filter((sectionId) => WIDE_COLUMN.includes(sectionId)),
-    order.filter((sectionId) => !WIDE_COLUMN.includes(sectionId)),
+    order.filter(isWideSection),
+    order.filter((sectionId) => !isWideSection(sectionId)),
   ]
 
   return (

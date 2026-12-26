@@ -15,10 +15,9 @@ test.describe('Builder QoL flows', () => {
     await fixNext.click()
     await expect(page.locator('.section-shell.is-active').first()).toBeVisible()
 
-    // The header still shows its status states, but no page count: a fresh CV
-    // has never been measured, and an unmeasured count has no UI at all.
+    // An empty CV has no pages worth counting.
     await expect(page.locator('.save-indicator')).toBeVisible()
-    await expect(page.locator('.page-indicator')).toHaveCount(0)
+    await expect(page.locator('.page-indicator')).toHaveText('')
   })
 
   test('mobile: stacked layout and export menu are usable', async ({ page, isMobile }) => {

@@ -72,7 +72,7 @@ test('fresh CV shows the five core sections as empty and scores zero', async ({ 
   }
   await expect(page.locator('.preview-empty')).toHaveText('Your CV appears here as you type.')
   // Unmeasured: the pill is absent entirely, not a placeholder.
-  await expect(page.locator('.page-indicator')).toHaveCount(0)
+  await expect(page.locator('.page-indicator')).toHaveText('')
   await page.waitForTimeout(1500)
   expect(pdfRequests).toEqual([])
 })
@@ -258,86 +258,19 @@ test('persisted visibility is not replaced by the default configuration', async 
   await expect(page.locator('#section-projects')).toHaveCount(0)
 })
 
-test('non-empty page count is measured after export is opened', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'desktop-only flow')
+test('the page count is there at once, without loading the PDF engine, and follows edits', async ({ page, isMobile }) => {
   const pdfRequests: string[] = []
   page.on('request', (request) => {
     if (request.url().includes('pdfRenderer')) pdfRequests.push(request.url())
   })
-  await page.addInitScript((value) => {
-    sessionStorage.setItem('cvembed:draft', JSON.stringify(value))
-  }, resumeWith())
-
   await page.goto('/builder')
-  // Before any measurement the pill must not exist at all, and no unmeasured
-  // placeholder text may appear anywhere in the preview header.
-  await expect(page.locator('.page-indicator')).toHaveCount(0)
-  await expect(page.locator('.preview-head')).not.toContainText(/not checked|checking|preview pages/i)
-  await page.locator('.tool-btn[title="Export resume"]').click()
-  await expect.poll(async () => (await page.locator('.page-indicator').textContent())?.replace('Est. PDF pages', 'PDF pages')).toBe('PDF pages: 1')
-  expect(pdfRequests.length).toBeGreaterThan(0)
+  await page.locator('input[name="name"]').fill('Page Count User')
+  if (isMobile) await page.getByRole('button', { name: 'Preview' }).click()
+  await expect(page.locator('.page-indicator')).toHaveText('1 page, A4')
 
-  // Editing invalidates the measurement: the old count must disappear rather
-  // than linger and describe a resume that no longer exists.
-  await page.locator('.tool-btn[title="Export resume"]').click()
-  await page.locator('input[name="name"]').fill('Page Count User Edited')
-  await expect(page.locator('.page-indicator')).toHaveCount(0)
-})
-
-test('long content reports a measured multi-page count', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'desktop-only flow')
-  const longResume = resumeWith()
-  longResume.experience = [{
-    company: 'Example Labs',
-    role: 'Engineer',
-    location: '',
-    startDate: '2020-01',
-    endDate: '',
-    bullets: Array.from({ length: 30 }, (_, index) => `Delivered project outcome ${index + 1}. ${'Detailed delivery notes with measurable business impact. '.repeat(10)}`),
-  }]
-  await page.addInitScript((value) => {
-    sessionStorage.setItem('cvembed:draft', JSON.stringify(value))
-  }, longResume)
-
-  await page.goto('/builder')
-  await page.locator('.tool-btn[title="Export resume"]').click()
-  await expect.poll(async () => {
-    const text = ((await page.locator('.page-indicator').textContent()) ?? '').replace('Est. PDF pages', 'PDF pages')
-    const match = text.match(/PDF pages: (\d+)/)
-    return match ? Number(match[1]) : 0
-  }, { timeout: 30_000 }).toBeGreaterThan(1)
-})
-
-test('an unmeasured page count is never shown as a placeholder or a fake one', async ({ page, isMobile }) => {
-  // Guards the semantic contract itself. This fails if the default page count
-  // is changed back to 1, or if an unmeasured state is given any visible
-  // substitute such as "not checked", "Preview pages: 1", or "0 pages".
-  await page.addInitScript((value) => {
-    sessionStorage.setItem('cvembed:draft', JSON.stringify(value))
-  }, resumeWith())
-
-  await page.goto('/builder')
-  await expect(page.locator('.completion-strip')).toBeVisible()
-  if (isMobile) {
-    // The preview header only exists once the preview pane is active.
-    await page.getByRole('button', { name: 'Preview' }).click()
-    await expect(page.locator('.preview-head')).toBeVisible()
-  }
-
-  const headerText = async () => (await page.locator('.preview-head').innerText()).toLowerCase()
-  for (const banned of ['not checked', 'preview pages', '0 pages', 'checking']) {
-    expect(await headerText()).not.toContain(banned)
-  }
-  await expect(page.locator('.page-indicator')).toHaveCount(0)
-
-  // A persisted resume with no stored measurement must also stay unmeasured
-  // after a reload rather than inheriting a value from the previous visit.
-  await page.reload()
-  await expect(page.locator('.completion-strip')).toBeVisible()
-  if (isMobile) {
-    await page.getByRole('button', { name: 'Preview' }).click()
-    await expect(page.locator('.preview-head')).toBeVisible()
-  }
-  await expect(page.locator('.page-indicator')).toHaveCount(0)
-  expect(await headerText()).not.toContain('not checked')
+  if (isMobile) await page.getByRole('button', { name: 'Edit' }).click()
+  await page.locator('textarea[name="summary"]').fill('A long line about work that was done. '.repeat(200))
+  if (isMobile) await page.getByRole('button', { name: 'Preview' }).click()
+  await expect(page.locator('.page-indicator')).toHaveText('2 pages, A4')
+  expect(pdfRequests).toEqual([])
 })

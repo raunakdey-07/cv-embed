@@ -32,10 +32,19 @@ number; see [`docs/RELEASING.md`](docs/RELEASING.md).
 - Long bullets are never cut off, and iPhones no longer zoom in on them.
 - No interface text is smaller than 11 px.
 - Long bullets no longer make the form wider than a phone.
+- PDF: the lines around section headings are there, an entry is no longer cut in
+  half between two pages, a heading never stands alone at the foot of a page, and
+  words are not hyphenated.
+- Line breaks typed into the summary show in the preview and in Word, not only in
+  the PDF.
 - Printing the builder or an embed prints the CV instead of the editor.
 
 ### Changed
 
+- The preview shows the real A4 pages of the PDF, with the same line and page
+  breaks, on every screen. On a phone, a double tap or "Read" shows it at full
+  size, and Format opens with the page in view.
+- The Compact template has two columns in the PDF too.
 - A calmer look: one plain panel for each section, soft fields without outlines,
   and a highlight only on the field in use.
 - `sdk.js` is 9.5 kB gzipped, down from 20.4 kB.

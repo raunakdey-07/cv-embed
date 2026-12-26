@@ -10,7 +10,7 @@ import {
   isSectionVisible,
   sectionHasContent,
 } from '../../lib/contentChecks'
-import { formatCertification, formatEducationDetail, formatEntryTitle } from '../../lib/exportText'
+import { formatCertification, formatEducationDetail, formatEntryTitle, SECTION_HEADINGS } from '../../lib/exportText'
 import { getSafeExternalUrl } from '../../lib/url'
 import { formatDateRangeByStyle, formatSingleDate } from '../../lib/utils'
 import type { Resume, ResumeSectionKey } from '../../types/resume'
@@ -58,22 +58,22 @@ export function ResumeSection({ resume, sectionId }: SectionProps) {
     case 'summary':
       return (
         <section>
-          <h2>Summary</h2>
+          <h2>{SECTION_HEADINGS[sectionId]}</h2>
           <p>{resume.basics.summary}</p>
         </section>
       )
     case 'education':
       return (
         <section>
-          <h2>Education</h2>
+          <h2>{SECTION_HEADINGS[sectionId]}</h2>
           {resume.education.filter(hasEducationItem).map((item, index) => (
-            <div key={index} className="resume-row">
-              <div>
+            <div key={index} className="resume-item">
+              <div className="resume-row">
                 <strong>{item.institution}</strong>
-                <p>{formatEducationDetail(item)}</p>
-                {item.location ? <p>{item.location}</p> : null}
+                <div className="resume-row-meta">{formatDateRangeByStyle(item.startDate, item.endDate, options.dateStyle)}</div>
               </div>
-              <div className="resume-row-meta">{formatDateRangeByStyle(item.startDate, item.endDate, options.dateStyle)}</div>
+              <p>{formatEducationDetail(item)}</p>
+              {item.location ? <p>{item.location}</p> : null}
             </div>
           ))}
         </section>
@@ -81,7 +81,7 @@ export function ResumeSection({ resume, sectionId }: SectionProps) {
     case 'experience':
       return (
         <section>
-          <h2>Experience</h2>
+          <h2>{SECTION_HEADINGS[sectionId]}</h2>
           {resume.experience.filter(hasExperienceItem).map((item, index) => (
             <div key={index} className="resume-item">
               <div className="resume-row">
@@ -103,7 +103,7 @@ export function ResumeSection({ resume, sectionId }: SectionProps) {
     case 'projects':
       return (
         <section>
-          <h2>Projects</h2>
+          <h2>{SECTION_HEADINGS[sectionId]}</h2>
           {resume.projects.filter(hasProjectItem).map((item, index) => (
             <div key={index} className="resume-item">
               <div className="resume-row">
@@ -125,7 +125,7 @@ export function ResumeSection({ resume, sectionId }: SectionProps) {
     case 'skills':
       return (
         <section>
-          <h2>Skills</h2>
+          <h2>{SECTION_HEADINGS[sectionId]}</h2>
           <div className="resume-skill-grid">
             {resume.skills.languages.length > 0 ? <p><strong>Languages:</strong> {resume.skills.languages.join(', ')}</p> : null}
             {resume.skills.frameworks.length > 0 ? <p><strong>Frameworks:</strong> {resume.skills.frameworks.join(', ')}</p> : null}
@@ -137,7 +137,7 @@ export function ResumeSection({ resume, sectionId }: SectionProps) {
     case 'certifications':
       return (
         <section>
-          <h2>Certifications</h2>
+          <h2>{SECTION_HEADINGS[sectionId]}</h2>
           <ul>
             {resume.certifications.filter(hasCertificationItem).map((item, index) => (
               <li key={index}>
@@ -150,7 +150,7 @@ export function ResumeSection({ resume, sectionId }: SectionProps) {
     case 'accomplishments':
       return (
         <section>
-          <h2>Accomplishments</h2>
+          <h2>{SECTION_HEADINGS[sectionId]}</h2>
           {resume.accomplishments.filter(hasAccomplishmentItem).map((item, index) => (
             <div key={index} className="resume-item">
               <div className="resume-row">
@@ -170,7 +170,7 @@ export function ResumeSection({ resume, sectionId }: SectionProps) {
     case 'activities':
       return (
         <section>
-          <h2>Extra-curricular Activities</h2>
+          <h2>{SECTION_HEADINGS[sectionId]}</h2>
           {resume.activities.filter(hasActivityItem).map((item, index) => (
             <div key={index} className="resume-item">
               <div className="resume-row">
@@ -190,7 +190,7 @@ export function ResumeSection({ resume, sectionId }: SectionProps) {
     case 'volunteering':
       return (
         <section>
-          <h2>Volunteering</h2>
+          <h2>{SECTION_HEADINGS[sectionId]}</h2>
           {resume.volunteering.filter(hasVolunteeringItem).map((item, index) => (
             <div key={index} className="resume-item">
               <div className="resume-row">
@@ -210,7 +210,7 @@ export function ResumeSection({ resume, sectionId }: SectionProps) {
     case 'publications':
       return (
         <section>
-          <h2>Publications</h2>
+          <h2>{SECTION_HEADINGS[sectionId]}</h2>
           {resume.publications.filter(hasPublicationItem).map((item, index) => (
             <div key={index} className="resume-item">
               <div className="resume-row">

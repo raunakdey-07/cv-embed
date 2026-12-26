@@ -130,7 +130,7 @@
 }
 
 .resume-template section { margin-top: 14px; border-top: 1px solid #e6e9f2; padding-top: 8px; }
-.resume-template p       { margin: 3px 0; }
+.resume-template p       { margin: 3px 0; white-space: pre-line; }
 .resume-row              { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 10px; min-width: 0; }
 /* The date keeps its own line when the column is too narrow for both. It used to
    shrink without wrapping, and ran off the paper. */
@@ -191,31 +191,76 @@
 
 /* A narrow sheet: dates go under their title. */
 @media (max-width: 640px) {
-  .resume-template {
+  .embed-host .resume-template {
     padding: 14px;
   }
 
-  .resume-template h1 {
+  .embed-host .resume-template h1 {
     font-size: 1.85em;
   }
 
-  .resume-template .resume-row {
+  .embed-host .resume-template .resume-row {
     flex-direction: column;
     align-items: flex-start;
     row-gap: 2px;
   }
 
-  .resume-template .resume-row > :first-child {
+  .embed-host .resume-template .resume-row > :first-child {
     flex: none;
   }
 
-  .resume-template .resume-row > .resume-row-meta {
+  .embed-host .resume-template .resume-row > .resume-row-meta {
     white-space: normal;
   }
 
-  .resume-template.template-compact .resume-compact-header,
-  .resume-template.template-compact .resume-compact-grid {
+  .embed-host .resume-template.template-compact .resume-compact-header,
+  .embed-host .resume-template.template-compact .resume-compact-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ── The CV on real pages, in the builder ──
+   The measurements come from src/lib/pageMetrics.ts, which the PDF also reads.
+   tests/e2e/page-preview.spec.ts compares the two line by line. */
+
+.cv-pages-size { position: relative; margin: 0 auto; overflow: hidden; }
+.cv-pages-scale { position: absolute; inset: 0 auto auto 0; transform-origin: 0 0; }
+.cv-sheet { position: absolute; left: 0; width: 100%; background: #ffffff; }
+
+.cv-paper .resume-template {
+  padding: var(--pagePadding);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+  font-size: var(--fontSize);
+  /* A length, so that headings share the line height of the text, as in the PDF. */
+  line-height: calc(var(--fontSize) * var(--lineHeight));
+  text-rendering: geometricPrecision;
+
+  & :is(h1, h2, p, ul, li, section, div) { margin: 0; padding: 0; }
+
+  /* Specific enough to win over the looser styles that embeds use. */
+  &.resume-template.resume-template {
+    & h1 { position: relative; top: calc(2 * var(--pt)); padding-top: calc(2 * var(--pt)); margin-bottom: var(--nameGap); font-size: var(--nameSize); letter-spacing: normal; }
+    & .resume-header :is(p, .link-row) { margin-top: var(--headerGap); }
+    & .link-row { gap: var(--linkGap); }
+
+    & section { display: flow-root; margin-top: var(--sectionGap); padding-top: var(--sectionPadding); border-top: var(--pt) solid #e6e9f2; }
+    & h2 { margin-bottom: var(--headingGap); padding-bottom: 0; font-size: var(--headingSize); letter-spacing: normal; }
+    &.heading-rule h2 { padding-bottom: var(--headingPadding); border-bottom: var(--pt) solid #dfe4ea; }
+
+    & .resume-item { margin-bottom: var(--itemGap); }
+    & .resume-row { flex-wrap: nowrap; column-gap: var(--rowGap); }
+    & .resume-row > :first-child { flex: 0 1 auto; }
+    & li { margin-left: var(--bulletIndent); }
+    & .resume-skill-grid { display: block; }
+    & .resume-skill-grid p { margin-bottom: var(--textGap); }
+
+    & .resume-compact-header { display: block; padding: 0; border: 0; }
+    & .resume-compact-header-main { display: block; }
+    & .resume-compact-grid { grid-template-columns: var(--wideColumn) var(--narrowColumn); gap: var(--columnGap); }
+    & .resume-compact-column { display: block; }
   }
 }
 

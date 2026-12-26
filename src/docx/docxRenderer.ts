@@ -22,7 +22,7 @@ import {
   isSectionVisible,
   sectionHasContent,
 } from '../lib/contentChecks'
-import { documentTitle, formatCertification, formatEducationDetail, formatEntryTitle, prepareForExport } from '../lib/exportText'
+import { documentTitle, formatCertification, formatEducationDetail, formatEntryTitle, prepareForExport, SECTION_HEADINGS } from '../lib/exportText'
 import { getSafeExternalUrl } from '../lib/url'
 import { formatDateRangeByStyle, formatSingleDate } from '../lib/utils'
 import type { Resume, ResumeSectionKey } from '../types/resume'
@@ -105,10 +105,12 @@ function rowParagraph(left: string, right: string, resume: Resume): Paragraph {
 
 function bodyParagraph(text: string, resume: Resume): Paragraph {
   const options = resume.meta.documentOptions
+  const run = { size: toDocxFontSize(options.fontSize), font: toDocxFontFamily(options.fontFamily) }
   return new Paragraph({
     spacing: { after: 50, line: toDocxLineSpacing(options.lineHeight) },
     keepLines: true,
-    children: [new TextRun({ text, size: toDocxFontSize(options.fontSize), font: toDocxFontFamily(options.fontFamily) })],
+    // Word ignores a line break inside a run of text.
+    children: text.split('\n').map((line, index) => new TextRun({ ...run, text: line, break: index > 0 ? 1 : 0 })),
   })
 }
 
@@ -185,12 +187,12 @@ function renderSections(resume: Resume): Paragraph[] {
 
   for (const sectionId of sectionOrder) {
     if (sectionId === 'summary' && shouldRender('summary')) {
-      paragraphs.push(sectionTitleParagraph('Summary', resume), bodyParagraph(resume.basics.summary, resume))
+      paragraphs.push(sectionTitleParagraph(SECTION_HEADINGS.summary, resume), bodyParagraph(resume.basics.summary, resume))
       continue
     }
 
     if (sectionId === 'education' && shouldRender('education')) {
-      paragraphs.push(sectionTitleParagraph('Education', resume))
+      paragraphs.push(sectionTitleParagraph(SECTION_HEADINGS.education, resume))
       for (const item of resume.education.filter(hasEducationItem)) {
         paragraphs.push(rowParagraph(item.institution, dateValue(item.startDate, item.endDate), resume))
         const line = formatEducationDetail(item)
@@ -201,7 +203,7 @@ function renderSections(resume: Resume): Paragraph[] {
     }
 
     if (sectionId === 'experience' && shouldRender('experience')) {
-      paragraphs.push(sectionTitleParagraph('Experience', resume))
+      paragraphs.push(sectionTitleParagraph(SECTION_HEADINGS.experience, resume))
       for (const item of resume.experience.filter(hasExperienceItem)) {
         paragraphs.push(rowParagraph(formatEntryTitle(item.role, item.company), dateValue(item.startDate, item.endDate), resume))
         if (item.location) paragraphs.push(bodyParagraph(item.location, resume))
@@ -213,7 +215,7 @@ function renderSections(resume: Resume): Paragraph[] {
     }
 
     if (sectionId === 'projects' && shouldRender('projects')) {
-      paragraphs.push(sectionTitleParagraph('Projects', resume))
+      paragraphs.push(sectionTitleParagraph(SECTION_HEADINGS.projects, resume))
       for (const item of resume.projects.filter(hasProjectItem)) {
         paragraphs.push(rowParagraph(item.title, dateValue(item.startDate, item.endDate), resume))
         if (item.techStack.length > 0) paragraphs.push(bodyParagraph(`Tech: ${item.techStack.join(', ')}`, resume))
@@ -227,7 +229,7 @@ function renderSections(resume: Resume): Paragraph[] {
     }
 
     if (sectionId === 'skills' && shouldRender('skills')) {
-      paragraphs.push(sectionTitleParagraph('Skills', resume))
+      paragraphs.push(sectionTitleParagraph(SECTION_HEADINGS.skills, resume))
       if (resume.skills.languages.length > 0) paragraphs.push(labelledParagraph('Languages:', resume.skills.languages.join(', '), resume))
       if (resume.skills.frameworks.length > 0) paragraphs.push(labelledParagraph('Frameworks:', resume.skills.frameworks.join(', '), resume))
       if (resume.skills.tools.length > 0) paragraphs.push(labelledParagraph('Tools:', resume.skills.tools.join(', '), resume))
@@ -236,7 +238,7 @@ function renderSections(resume: Resume): Paragraph[] {
     }
 
     if (sectionId === 'certifications' && shouldRender('certifications')) {
-      paragraphs.push(sectionTitleParagraph('Certifications', resume))
+      paragraphs.push(sectionTitleParagraph(SECTION_HEADINGS.certifications, resume))
       for (const item of resume.certifications.filter(hasCertificationItem)) {
         paragraphs.push(bulletParagraph(formatCertification(item, singleDate(item.date)), resume))
       }
@@ -244,7 +246,7 @@ function renderSections(resume: Resume): Paragraph[] {
     }
 
     if (sectionId === 'accomplishments' && shouldRender('accomplishments')) {
-      paragraphs.push(sectionTitleParagraph('Accomplishments', resume))
+      paragraphs.push(sectionTitleParagraph(SECTION_HEADINGS.accomplishments, resume))
       for (const item of resume.accomplishments.filter(hasAccomplishmentItem)) {
         paragraphs.push(rowParagraph(item.title, dateValue(item.startDate, item.endDate), resume))
         const orgLine = [item.organization, item.location].filter(Boolean).join(' • ')
@@ -257,7 +259,7 @@ function renderSections(resume: Resume): Paragraph[] {
     }
 
     if (sectionId === 'activities' && shouldRender('activities')) {
-      paragraphs.push(sectionTitleParagraph('Extra-curricular Activities', resume))
+      paragraphs.push(sectionTitleParagraph(SECTION_HEADINGS.activities, resume))
       for (const item of resume.activities.filter(hasActivityItem)) {
         paragraphs.push(rowParagraph(formatEntryTitle(item.role, item.organization), dateValue(item.startDate, item.endDate), resume))
         if (item.location) paragraphs.push(bodyParagraph(item.location, resume))
@@ -269,7 +271,7 @@ function renderSections(resume: Resume): Paragraph[] {
     }
 
     if (sectionId === 'volunteering' && shouldRender('volunteering')) {
-      paragraphs.push(sectionTitleParagraph('Volunteering', resume))
+      paragraphs.push(sectionTitleParagraph(SECTION_HEADINGS.volunteering, resume))
       for (const item of resume.volunteering.filter(hasVolunteeringItem)) {
         paragraphs.push(rowParagraph(formatEntryTitle(item.role, item.organization), dateValue(item.startDate, item.endDate), resume))
         if (item.location) paragraphs.push(bodyParagraph(item.location, resume))
@@ -281,7 +283,7 @@ function renderSections(resume: Resume): Paragraph[] {
     }
 
     if (sectionId === 'publications' && shouldRender('publications')) {
-      paragraphs.push(sectionTitleParagraph('Publications', resume))
+      paragraphs.push(sectionTitleParagraph(SECTION_HEADINGS.publications, resume))
       for (const item of resume.publications.filter(hasPublicationItem)) {
         paragraphs.push(rowParagraph(item.title, singleDate(item.date), resume))
         if (item.venue) paragraphs.push(bodyParagraph(item.venue, resume))
