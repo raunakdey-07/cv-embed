@@ -9,6 +9,7 @@ const baseURL = `http://127.0.0.1:${port}`
 // flows stay on the primary projects.
 const FIREFOX_SUITE = [
   'default-state.spec.ts',
+  'draft-safety.spec.ts',
   'tech-stack-input.spec.ts',
   'accessibility-basics.spec.ts',
   'builder-qol.spec.ts',

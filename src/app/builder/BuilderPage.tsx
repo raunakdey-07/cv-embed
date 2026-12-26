@@ -18,14 +18,15 @@ import {
   IconEye, IconFileText, IconFlag, IconGraduationCap,
   IconSliders, IconTrophy, IconUpload, IconUser, IconZap,
 } from '../../components/ui/Icons'
-import { createDownloadFileName, createPortableResumeUrl, decodeResumeFromUrl, encodeResumeForUrl, getResumeDataFromUrl, MAX_PORTABLE_PAYLOAD_CHARS, normalizeResume, withUpdatedTimestamp } from '../../lib/utils'
-import { getOrderedSectionIds } from '../../lib/contentChecks'
+import { createDownloadFileName, createPortableResumeUrl, encodeResumeForUrl, MAX_PORTABLE_PAYLOAD_CHARS, normalizeResume, withUpdatedTimestamp } from '../../lib/utils'
+import { getOrderedSectionIds, isBlankResume } from '../../lib/contentChecks'
 import { resolvePageCountIndicator, UNMEASURED_PAGE_COUNT } from '../../lib/pageCount'
-import { loadDraft, loadPublicBaseUrl, saveDraft, savePublicBaseUrl, type DraftLoadStatus } from '../../lib/storage'
+import { loadPublicBaseUrl, savePublicBaseUrl } from '../../lib/storage'
 import { resolveNextActionSection, type BuilderSectionId } from '../../lib/nextAction'
 import { validateResume } from '../../schema/validators'
-import { createEmptyResume, type DocumentOptions, type Resume, type ResumeSectionKey } from '../../types/resume'
+import { type DocumentOptions, type Resume, type ResumeSectionKey } from '../../types/resume'
 import { SectionNav, type NavSection } from '../../components/ui/SectionNav'
+import { useDraft, type SaveState } from './useDraft'
 
 
 function normalizeBaseUrl(value: string): string {
@@ -129,45 +130,6 @@ function getSectionFromIssue(issue: string): BuilderSectionId {
   return 'basics'
 }
 
-function hasText(value: string): boolean {
-  return value.trim().length > 0
-}
-
-function isBlankResume(resume: Resume): boolean {
-  const basics = [
-    resume.basics.name,
-    resume.basics.headline,
-    resume.basics.email,
-    resume.basics.phone,
-    resume.basics.location,
-    resume.basics.summary,
-    ...resume.basics.links.flatMap((link) => [link.label, link.url]),
-  ]
-
-  const education = resume.education.flatMap((item) => [item.institution, item.degree, item.field, item.cgpa, item.startDate, item.endDate, item.location])
-  const experience = resume.experience.flatMap((item) => [item.company, item.role, item.location, item.startDate, item.endDate, ...item.bullets])
-  const projects = resume.projects.flatMap((item) => [item.title, item.projectLink, item.repoLink, item.startDate, item.endDate, ...item.techStack, ...item.bullets])
-  const skills = [...resume.skills.languages, ...resume.skills.frameworks, ...resume.skills.tools, ...resume.skills.other]
-  const certifications = resume.certifications.flatMap((item) => [item.title, item.issuer, item.date, item.credentialId, item.credentialUrl])
-  const accomplishments = resume.accomplishments.flatMap((item) => [item.title, item.organization, item.location, item.startDate, item.endDate, ...item.bullets])
-  const activities = resume.activities.flatMap((item) => [item.role, item.organization, item.location, item.startDate, item.endDate, item.referenceUrl])
-  const volunteering = resume.volunteering.flatMap((item) => [item.role, item.organization, item.location, item.startDate, item.endDate, ...item.bullets])
-  const publications = resume.publications.flatMap((item) => [item.title, item.venue, item.date, item.url])
-
-  return [
-    ...basics,
-    ...education,
-    ...experience,
-    ...projects,
-    ...skills,
-    ...certifications,
-    ...accomplishments,
-    ...activities,
-    ...volunteering,
-    ...publications,
-  ].every((value) => !hasText(value))
-}
-
 interface EmbedArtifacts {
   portableUrl: string
   iframeSnippet: string
@@ -214,24 +176,17 @@ function downloadJson(resume: Resume, fileName = 'resume.json'): void {
   URL.revokeObjectURL(url)
 }
 
-const DRAFT_SAVE_DEBOUNCE_MS = 900
+/** Announced to screen readers when the state changes. */
+const SAVE_ANNOUNCEMENT: Record<SaveState, string> = {
+  saving: 'Saving draft',
+  saved: 'Draft saved',
+  session: 'Draft saved in this tab only',
+  held: 'Draft not saved yet',
+  error: 'Draft not saved',
+}
 
 function getScrollBehavior(): ScrollBehavior {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
-}
-
-function loadInitialState(): { resume: Resume; draftStatus: DraftLoadStatus; draftPreserved: boolean } {
-  const handoffData = getResumeDataFromUrl(new URL(window.location.href))
-  if (handoffData) {
-    const decoded = decodeResumeFromUrl(handoffData)
-    if (decoded) return { resume: decoded, draftStatus: 'missing', draftPreserved: false }
-  }
-  const draft = loadDraft()
-  return {
-    resume: draft.resume ?? createEmptyResume(),
-    draftStatus: draft.status,
-    draftPreserved: draft.preserved,
-  }
 }
 
 export function BuilderPage() {
@@ -244,12 +199,8 @@ export function BuilderPage() {
   const pageCountIdleHandleRef = useRef<number | null>(null)
   const lastEstimatedResumeRef = useRef<Resume | null>(null)
 
-  const [initialState] = useState(loadInitialState)
-  const [resume, setResume] = useState<Resume>(initialState.resume)
-  // After an unreadable draft is recovered the builder starts empty. Hold the
-  // autosave until the user types, so the empty CV is never written back over
-  // storage on its own.
-  const holdAutosaveRef = useRef(initialState.draftStatus === 'unreadable')
+  const draft = useDraft()
+  const { resume, setResume, saveState, savedAt, draftStatus, draftPreserved } = draft
   const [embedArtifacts, setEmbedArtifacts] = useState<EmbedArtifacts | null>(null)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<{ message: string; tone: 'info' | 'error' } | null>(null)
@@ -270,11 +221,8 @@ export function BuilderPage() {
   const [embedPreviewOpen, setEmbedPreviewOpen] = useState(false)
   const isEmbedPanelOpen = embedArtifacts !== null
   const [isMobileLayout, setIsMobileLayout] = useState(() => window.matchMedia('(max-width: 900px)').matches)
-  const [saveState, setSaveState] = useState<'saving' | 'saved' | 'error'>('saved')
-  const [savedAt, setSavedAt] = useState<number>(() => Date.now())
   const [relativeNow, setRelativeNow] = useState<number>(() => Date.now())
 
-  const latestResumeRef = useRef(resume)
   const noticeTimerRef = useRef<number | null>(null)
   const isEmptyResume = useMemo(() => isBlankResume(resume), [resume])
 
@@ -298,42 +246,14 @@ export function BuilderPage() {
   }, [])
 
   useEffect(() => {
-    if (initialState.draftStatus !== 'unreadable') return
+    if (draftStatus !== 'unreadable') return
     showNotice(
-      initialState.draftPreserved
+      draftPreserved
         ? 'Your saved CV could not be read and was not overwritten. A copy of the unreadable data was kept in this browser.'
         : 'Your saved CV could not be read. It was not overwritten.',
       'error',
     )
-  }, [initialState.draftStatus, initialState.draftPreserved, showNotice])
-
-  useEffect(() => {
-    latestResumeRef.current = resume
-  }, [resume])
-
-  useEffect(() => {
-    if (holdAutosaveRef.current && isEmptyResume) {
-      setSaveState('error')
-      return
-    }
-    holdAutosaveRef.current = false
-    setSaveState('saving')
-    const timer = window.setTimeout(() => {
-      const saved = saveDraft(withUpdatedTimestamp(resume))
-      setSavedAt(Date.now())
-      setSaveState(saved ? 'saved' : 'error')
-    }, DRAFT_SAVE_DEBOUNCE_MS)
-
-    return () => window.clearTimeout(timer)
-  }, [resume, isEmptyResume])
-
-  useEffect(() => {
-    const flushDraft = () => {
-      saveDraft(withUpdatedTimestamp(latestResumeRef.current))
-    }
-    window.addEventListener('pagehide', flushDraft)
-    return () => window.removeEventListener('pagehide', flushDraft)
-  }, [])
+  }, [draftStatus, draftPreserved, showNotice])
 
   useEffect(() => {
     const timer = window.setInterval(() => setRelativeNow(Date.now()), 15000)
@@ -630,7 +550,11 @@ export function BuilderPage() {
     ? 'Saving draft…'
     : saveState === 'error'
       ? 'Draft not saved'
-      : `Saved ${formatRelativeTime(savedAt, relativeNow)}`
+      : saveState === 'held'
+        ? 'Not saved yet'
+        : saveState === 'session'
+          ? 'Saved in this tab only'
+          : `Saved ${formatRelativeTime(savedAt, relativeNow)}`
 
   const pageIndicator = resolvePageCountIndicator(estimatedPages, {
     isEstimating: isPageEstimating,
@@ -648,7 +572,7 @@ export function BuilderPage() {
 
     try {
       const next = normalizeResume(JSON.parse(await file.text()) as unknown)
-      setResume(next)
+      draft.replaceWith(next)
       setEmbedArtifacts(null)
       showNotice('Resume imported.')
     } catch {
@@ -835,7 +759,7 @@ export function BuilderPage() {
         },
       },
     }))
-  }, [])
+  }, [setResume])
 
   const moveSectionOrder = useCallback((sectionId: keyof DocumentOptions['showSections'], direction: -1 | 1) => {
     setResume((p) => {
@@ -858,7 +782,7 @@ export function BuilderPage() {
         },
       }
     })
-  }, [])
+  }, [setResume])
 
   // The nav strip follows the configured section order, the same as the form
   // panels, the preview, and every export. Basics and Format are editor chrome
@@ -900,7 +824,7 @@ export function BuilderPage() {
     return order
       .filter((key) => options.showSections[key] && nodes[key])
       .map((key) => ({ key, node: nodes[key] as React.ReactNode }))
-  }, [resume])
+  }, [resume, setResume])
 
   const jumpToFirstIssue = useCallback(() => {
     const section = nextActionSection
@@ -955,6 +879,24 @@ export function BuilderPage() {
       {notice ? (
         <div className={`operation-notice ${notice.tone}`} role={notice.tone === 'error' ? 'alert' : 'status'}>
           {notice.message}
+        </div>
+      ) : null}
+      {draft.incoming === 'choose' ? (
+        <div className="draft-banner" role="region" aria-label="Choose which CV to keep">
+          <p>This CV came from a link. Your own saved CV has not been changed, and edits here are not saved until you choose.</p>
+          <div className="draft-banner-actions">
+            <button type="button" className="link-button" onClick={draft.keepOwn}>Keep my CV</button>
+            <button type="button" className="link-button" onClick={draft.adoptIncoming}>Use this one</button>
+          </div>
+        </div>
+      ) : null}
+      {draft.incoming === 'replaced' ? (
+        <div className="draft-banner" role="status">
+          <p>This CV replaced the one you had here.</p>
+          <div className="draft-banner-actions">
+            <button type="button" className="link-button" onClick={draft.undoReplace}>Bring my old CV back</button>
+            <button type="button" className="link-button" onClick={draft.dismiss}>Dismiss</button>
+          </div>
         </div>
       ) : null}
       <input ref={fileRef} type="file" accept="application/json,.json" hidden aria-label="Import resume JSON" onChange={onImportJson} />
@@ -1237,7 +1179,7 @@ export function BuilderPage() {
                 transition only; the timestamp is for sight. */}
             <span className={`save-indicator ${saveState}`} title="Draft status">
               <span role="status" aria-live="polite" className="save-state">
-                {saveState === 'saving' ? 'Saving draft' : saveState === 'error' ? 'Draft not saved' : 'Draft saved'}
+                {SAVE_ANNOUNCEMENT[saveState]}
               </span>
               <span aria-hidden="true">{saveStatusText}</span>
             </span>
