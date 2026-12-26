@@ -21,18 +21,16 @@ import {
   isSectionVisible,
   sectionHasContent,
 } from '../lib/contentChecks'
-import { documentTitle, formatCertification, prepareForExport } from '../lib/exportText'
+import { documentTitle, formatCertification, formatEducationDetail, formatEntryTitle, prepareForExport } from '../lib/exportText'
 import { assertPdfTextSupported, wrapForPdf } from '../lib/pdfText'
 import { getSafeExternalUrl } from '../lib/url'
 import { formatDateRangeByStyle, formatSingleDate } from '../lib/utils'
 import type { Resume, ResumeSectionKey } from '../types/resume'
+import { PDF_FONT_FAMILY } from './pdfFonts'
 
 function getPdfStyleConfig(resume: Resume) {
   const options = resume.meta.documentOptions
-  const fontFamily =
-    options.fontFamily === 'times' || options.fontFamily === 'instrumentserif'
-      ? 'Times-Roman'
-      : 'Helvetica'
+  const fontFamily = PDF_FONT_FAMILY[options.fontFamily]
   const compactDensity = options.density === 'compact'
   const relaxedDensity = options.density === 'relaxed'
   // Gap between header rows (headline → contact → links), matching CSS p margin
@@ -99,7 +97,7 @@ function getPdfStyleConfig(resume: Resume) {
       fontWeight: 700,
       marginBottom: compactDensity ? 3 : relaxedDensity ? 5 : 4,
       minPresenceAhead: 24,
-      textTransform: options.sectionHeadingStyle === 'minimal' ? 'none' : 'uppercase',
+      textTransform: options.sectionHeadingStyle === 'rule' ? 'uppercase' : 'none',
       color: headingColor,
       borderBottom: options.sectionHeadingStyle === 'rule' ? 1 : 0,
       borderBottomColor: options.sectionHeadingStyle === 'rule' ? '#dfe4ea' : undefined,
@@ -174,7 +172,7 @@ function ResumePdfDocument({ resume: source }: { resume: Resume }) {
                   <Text style={styles.itemTitle}>{item.institution}</Text>
                   <Text style={styles.rowMeta}>{dateValue(item.startDate, item.endDate)}</Text>
                 </View>
-                <Text>{[item.degree, item.field, item.cgpa ? `CGPA ${item.cgpa}` : ''].filter(Boolean).join(' • ')}</Text>
+                <Text>{formatEducationDetail(item)}</Text>
                 {item.location ? <Text>{item.location}</Text> : null}
               </View>
             ))}
@@ -187,7 +185,7 @@ function ResumePdfDocument({ resume: source }: { resume: Resume }) {
             {resume.experience.filter(hasExperienceItem).map((item, index) => (
               <View key={`experience-${index}`} style={styles.item} wrap={shouldKeepTogether(item)}>
                 <View style={styles.row}>
-                  <Text style={styles.itemTitle}>{item.role}{item.company ? `, ${item.company}` : ''}</Text>
+                  <Text style={styles.itemTitle}>{formatEntryTitle(item.role, item.company)}</Text>
                   <Text style={styles.rowMeta}>{dateValue(item.startDate, item.endDate)}</Text>
                 </View>
                 {item.location ? <Text>{item.location}</Text> : null}
@@ -212,8 +210,8 @@ function ResumePdfDocument({ resume: source }: { resume: Resume }) {
                     <Text style={styles.rowMeta}>{dateValue(item.startDate, item.endDate)}</Text>
                   </View>
                   {item.techStack.length > 0 ? <Text>Tech: {item.techStack.join(', ')}</Text> : null}
-                  {item.projectLink ? <Text>Live: {projectUrl ? <Link src={projectUrl}>{item.projectLink}</Link> : item.projectLink}</Text> : null}
-                  {item.repoLink ? <Text>Repo: {repoUrl ? <Link src={repoUrl}>{item.repoLink}</Link> : item.repoLink}</Text> : null}
+                  {item.projectLink ? <Text>Live: {projectUrl ? <Link src={projectUrl} style={styles.linkItem}>{item.projectLink}</Link> : item.projectLink}</Text> : null}
+                  {item.repoLink ? <Text>Repo: {repoUrl ? <Link src={repoUrl} style={styles.linkItem}>{item.repoLink}</Link> : item.repoLink}</Text> : null}
                   {item.bullets.filter(Boolean).map((bullet, bulletIndex) => (
                     <Text key={`proj-bullet-${index}-${bulletIndex}`} style={styles.bullet}>{bulletPrefix} {bullet}</Text>
                   ))}
@@ -226,10 +224,10 @@ function ResumePdfDocument({ resume: source }: { resume: Resume }) {
         return shouldRender('skills') ? (
           <View style={styles.section} key="skills">
             <Text style={styles.sectionTitle}>Skills</Text>
-            {resume.skills.languages.length > 0 ? <Text style={styles.sectionText}>Languages: {resume.skills.languages.join(', ')}</Text> : null}
-            {resume.skills.frameworks.length > 0 ? <Text style={styles.sectionText}>Frameworks: {resume.skills.frameworks.join(', ')}</Text> : null}
-            {resume.skills.tools.length > 0 ? <Text style={styles.sectionText}>Tools: {resume.skills.tools.join(', ')}</Text> : null}
-            {resume.skills.other.length > 0 ? <Text style={styles.sectionText}>Other: {resume.skills.other.join(', ')}</Text> : null}
+            {resume.skills.languages.length > 0 ? <Text style={styles.sectionText}><Text style={styles.itemTitle}>Languages:</Text> {resume.skills.languages.join(', ')}</Text> : null}
+            {resume.skills.frameworks.length > 0 ? <Text style={styles.sectionText}><Text style={styles.itemTitle}>Frameworks:</Text> {resume.skills.frameworks.join(', ')}</Text> : null}
+            {resume.skills.tools.length > 0 ? <Text style={styles.sectionText}><Text style={styles.itemTitle}>Tools:</Text> {resume.skills.tools.join(', ')}</Text> : null}
+            {resume.skills.other.length > 0 ? <Text style={styles.sectionText}><Text style={styles.itemTitle}>Other:</Text> {resume.skills.other.join(', ')}</Text> : null}
           </View>
         ) : null
       case 'certifications':
@@ -270,11 +268,11 @@ function ResumePdfDocument({ resume: source }: { resume: Resume }) {
               return (
                 <View key={`activity-${index}`} wrap={shouldKeepTogether(item)}>
                   <View style={styles.row}>
-                    <Text style={styles.itemTitle}>{item.role}{item.organization ? `, ${item.organization}` : ''}</Text>
+                    <Text style={styles.itemTitle}>{formatEntryTitle(item.role, item.organization)}</Text>
                     <Text style={styles.rowMeta}>{dateValue(item.startDate, item.endDate)}</Text>
                   </View>
                   {item.location ? <Text>{item.location}</Text> : null}
-                  {item.referenceUrl ? (referenceUrl ? <Link src={referenceUrl}>Reference / Certificate</Link> : <Text>Reference / Certificate: {item.referenceUrl}</Text>) : null}
+                  {item.referenceUrl ? (referenceUrl ? <Link src={referenceUrl} style={styles.linkItem}>Reference / Certificate</Link> : <Text>Reference / Certificate: {item.referenceUrl}</Text>) : null}
                 </View>
               )
             })}
@@ -287,7 +285,7 @@ function ResumePdfDocument({ resume: source }: { resume: Resume }) {
             {resume.volunteering.filter(hasVolunteeringItem).map((item, index) => (
               <View key={`volunteering-${index}`} wrap={shouldKeepTogether(item)}>
                 <View style={styles.row}>
-                  <Text style={styles.itemTitle}>{item.role}{item.organization ? `, ${item.organization}` : ''}</Text>
+                  <Text style={styles.itemTitle}>{formatEntryTitle(item.role, item.organization)}</Text>
                   <Text style={styles.rowMeta}>{dateValue(item.startDate, item.endDate)}</Text>
                 </View>
                 {item.location ? <Text>{item.location}</Text> : null}
@@ -311,7 +309,7 @@ function ResumePdfDocument({ resume: source }: { resume: Resume }) {
                     <Text style={styles.rowMeta}>{singleDate(item.date)}</Text>
                   </View>
                   {item.venue ? <Text>{item.venue}</Text> : null}
-                  {item.url ? (publicationUrl ? <Link src={publicationUrl}>{item.url}</Link> : <Text>{item.url}</Text>) : null}
+                  {item.url ? (publicationUrl ? <Link src={publicationUrl} style={styles.linkItem}>{item.url}</Link> : <Text>{item.url}</Text>) : null}
                 </View>
               )
             })}

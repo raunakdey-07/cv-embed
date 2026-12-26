@@ -22,7 +22,7 @@ import {
   isSectionVisible,
   sectionHasContent,
 } from '../lib/contentChecks'
-import { documentTitle, formatCertification, prepareForExport } from '../lib/exportText'
+import { documentTitle, formatCertification, formatEducationDetail, formatEntryTitle, prepareForExport } from '../lib/exportText'
 import { getSafeExternalUrl } from '../lib/url'
 import { formatDateRangeByStyle, formatSingleDate } from '../lib/utils'
 import type { Resume, ResumeSectionKey } from '../types/resume'
@@ -50,10 +50,7 @@ function toDocxAccent(accentColor: string): string {
 }
 
 function sectionTitleText(sectionTitle: string, headingStyle: Resume['meta']['documentOptions']['sectionHeadingStyle']) {
-  if (headingStyle === 'minimal') {
-    return sectionTitle
-  }
-  return sectionTitle.toUpperCase()
+  return headingStyle === 'rule' ? sectionTitle.toUpperCase() : sectionTitle
 }
 
 function sectionTitleParagraph(title: string, resume: Resume): Paragraph {
@@ -112,6 +109,16 @@ function bodyParagraph(text: string, resume: Resume): Paragraph {
     spacing: { after: 50, line: toDocxLineSpacing(options.lineHeight) },
     keepLines: true,
     children: [new TextRun({ text, size: toDocxFontSize(options.fontSize), font: toDocxFontFamily(options.fontFamily) })],
+  })
+}
+
+function labelledParagraph(label: string, text: string, resume: Resume): Paragraph {
+  const options = resume.meta.documentOptions
+  const run = { size: toDocxFontSize(options.fontSize), font: toDocxFontFamily(options.fontFamily) }
+  return new Paragraph({
+    spacing: { after: 50, line: toDocxLineSpacing(options.lineHeight) },
+    keepLines: true,
+    children: [new TextRun({ ...run, text: label, bold: true }), new TextRun({ ...run, text: ` ${text}` })],
   })
 }
 
@@ -186,7 +193,7 @@ function renderSections(resume: Resume): Paragraph[] {
       paragraphs.push(sectionTitleParagraph('Education', resume))
       for (const item of resume.education.filter(hasEducationItem)) {
         paragraphs.push(rowParagraph(item.institution, dateValue(item.startDate, item.endDate), resume))
-        const line = [item.degree, item.field, item.cgpa ? `CGPA ${item.cgpa}` : ''].filter(Boolean).join(' • ')
+        const line = formatEducationDetail(item)
         if (line) paragraphs.push(bodyParagraph(line, resume))
         if (item.location) paragraphs.push(bodyParagraph(item.location, resume))
       }
@@ -196,7 +203,7 @@ function renderSections(resume: Resume): Paragraph[] {
     if (sectionId === 'experience' && shouldRender('experience')) {
       paragraphs.push(sectionTitleParagraph('Experience', resume))
       for (const item of resume.experience.filter(hasExperienceItem)) {
-        paragraphs.push(rowParagraph(`${item.role}${item.company ? `, ${item.company}` : ''}`, dateValue(item.startDate, item.endDate), resume))
+        paragraphs.push(rowParagraph(formatEntryTitle(item.role, item.company), dateValue(item.startDate, item.endDate), resume))
         if (item.location) paragraphs.push(bodyParagraph(item.location, resume))
         for (const bullet of item.bullets.filter(Boolean)) {
           paragraphs.push(bulletParagraph(bullet, resume))
@@ -221,10 +228,10 @@ function renderSections(resume: Resume): Paragraph[] {
 
     if (sectionId === 'skills' && shouldRender('skills')) {
       paragraphs.push(sectionTitleParagraph('Skills', resume))
-      if (resume.skills.languages.length > 0) paragraphs.push(bodyParagraph(`Languages: ${resume.skills.languages.join(', ')}`, resume))
-      if (resume.skills.frameworks.length > 0) paragraphs.push(bodyParagraph(`Frameworks: ${resume.skills.frameworks.join(', ')}`, resume))
-      if (resume.skills.tools.length > 0) paragraphs.push(bodyParagraph(`Tools: ${resume.skills.tools.join(', ')}`, resume))
-      if (resume.skills.other.length > 0) paragraphs.push(bodyParagraph(`Other: ${resume.skills.other.join(', ')}`, resume))
+      if (resume.skills.languages.length > 0) paragraphs.push(labelledParagraph('Languages:', resume.skills.languages.join(', '), resume))
+      if (resume.skills.frameworks.length > 0) paragraphs.push(labelledParagraph('Frameworks:', resume.skills.frameworks.join(', '), resume))
+      if (resume.skills.tools.length > 0) paragraphs.push(labelledParagraph('Tools:', resume.skills.tools.join(', '), resume))
+      if (resume.skills.other.length > 0) paragraphs.push(labelledParagraph('Other:', resume.skills.other.join(', '), resume))
       continue
     }
 
@@ -252,7 +259,7 @@ function renderSections(resume: Resume): Paragraph[] {
     if (sectionId === 'activities' && shouldRender('activities')) {
       paragraphs.push(sectionTitleParagraph('Extra-curricular Activities', resume))
       for (const item of resume.activities.filter(hasActivityItem)) {
-        paragraphs.push(rowParagraph(`${item.role}${item.organization ? `, ${item.organization}` : ''}`, dateValue(item.startDate, item.endDate), resume))
+        paragraphs.push(rowParagraph(formatEntryTitle(item.role, item.organization), dateValue(item.startDate, item.endDate), resume))
         if (item.location) paragraphs.push(bodyParagraph(item.location, resume))
         if (item.referenceUrl) {
           paragraphs.push(linkParagraph('', 'Reference / Certificate', item.referenceUrl, resume))
@@ -264,7 +271,7 @@ function renderSections(resume: Resume): Paragraph[] {
     if (sectionId === 'volunteering' && shouldRender('volunteering')) {
       paragraphs.push(sectionTitleParagraph('Volunteering', resume))
       for (const item of resume.volunteering.filter(hasVolunteeringItem)) {
-        paragraphs.push(rowParagraph(`${item.role}${item.organization ? `, ${item.organization}` : ''}`, dateValue(item.startDate, item.endDate), resume))
+        paragraphs.push(rowParagraph(formatEntryTitle(item.role, item.organization), dateValue(item.startDate, item.endDate), resume))
         if (item.location) paragraphs.push(bodyParagraph(item.location, resume))
         for (const bullet of item.bullets.filter(Boolean)) {
           paragraphs.push(bulletParagraph(bullet, resume))

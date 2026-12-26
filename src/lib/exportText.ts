@@ -24,6 +24,15 @@ export function prepareForExport(resume: Resume): Resume {
   return cleanDeep(resume)
 }
 
+/** "Role, Company", or whichever half was filled in. */
+export function formatEntryTitle(title: string, organization: string): string {
+  return [title, organization].filter(Boolean).join(', ')
+}
+
+export function formatEducationDetail(item: Resume['education'][number]): string {
+  return [item.degree, item.field, item.cgpa ? `CGPA ${item.cgpa}` : ''].filter(Boolean).join(' • ')
+}
+
 /** One line per certification, joining only the parts that were filled in. */
 export function formatCertification(item: Resume['certifications'][number], date: string): string {
   const name = [item.title, item.issuer].filter(Boolean).join(' - ')

@@ -24,6 +24,8 @@ const FIREFOX_SUITE = [
   'embed-reliability.spec.ts',
   'sdk-contract.spec.ts',
   'pdf-lazy-load.spec.ts',
+  'pdf-content.spec.ts',
+  'cv-output.spec.ts',
 ]
 
 export default defineConfig({

@@ -73,6 +73,19 @@ describe('DOCX export', () => {
     expect(document).toContain('Jan 2023 - Feb 2024')
   })
 
+  it('writes headings and skill names the way the preview shows them', async () => {
+    const data = (sectionHeadingStyle: string) => ({
+      meta: { documentOptions: { sectionHeadingStyle, showSections: { skills: true } } },
+      skills: { languages: ['Maths'] },
+    })
+    expect((await render(data('rule'))).document).toContain('>SKILLS<')
+    for (const style of ['bold', 'minimal']) {
+      const { document } = await render(data(style))
+      expect(document).toContain('>Skills<')
+      expect(document).toMatch(/<w:b\/>(?:(?!<w:t).)*<w:t[^>]*>Languages:</)
+    }
+  })
+
   it('never writes characters that make the file unreadable', async () => {
     const { document } = await render({
       basics: { name: 'Ada' },
