@@ -1,5 +1,6 @@
 import { IconFileText, IconPlus, IconX } from '../ui/Icons'
 import type { PublicationItem } from '../../types/resume'
+import { SingleDate } from './DateFields'
 
 interface PublicationsSectionProps {
   publications: PublicationItem[]
@@ -28,7 +29,7 @@ export function PublicationsSection({ publications, onChange }: PublicationsSect
             <div className="field-grid">
               <label>Title <input name={`publication-${index}-title`} value={item.title} onChange={(event) => update(index, 'title', event.target.value)} /></label>
               <label>Venue / Journal <input name={`publication-${index}-venue`} value={item.venue} onChange={(event) => update(index, 'venue', event.target.value)} /></label>
-              <label>Date <input name={`publication-${index}-date`} value={item.date} onChange={(event) => update(index, 'date', event.target.value)} placeholder="YYYY-MM or MMM YYYY" /></label>
+              <SingleDate name={`publication-${index}-date`} value={item.date} onChange={(value) => update(index, 'date', value)} />
               <label>URL <input name={`publication-${index}-url`} type="url" value={item.url} onChange={(event) => update(index, 'url', event.target.value)} placeholder="https://..." /></label>
             </div>
           </div>

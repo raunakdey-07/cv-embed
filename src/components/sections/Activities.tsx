@@ -1,5 +1,6 @@
 import { IconFlag, IconPlus, IconX } from '../ui/Icons'
 import type { ActivityItem } from '../../types/resume'
+import { DateRange } from './DateFields'
 
 interface ActivitiesSectionProps {
   activities: ActivityItem[]
@@ -28,8 +29,13 @@ export function ActivitiesSection({ activities, onChange }: ActivitiesSectionPro
             <div className="field-grid">
               <label>Role <input name={`activity-${index}-role`} value={item.role} onChange={(event) => update(index, 'role', event.target.value)} /></label>
               <label>Organization <input name={`activity-${index}-organization`} value={item.organization} onChange={(event) => update(index, 'organization', event.target.value)} /></label>
-              <label>Start <input name={`activity-${index}-start`} value={item.startDate} onChange={(event) => update(index, 'startDate', event.target.value)} placeholder="YYYY-MM or MMM YYYY" /></label>
-              <label>End <input name={`activity-${index}-end`} value={item.endDate} onChange={(event) => update(index, 'endDate', event.target.value)} placeholder="YYYY-MM or MMM YYYY" /></label>
+              <DateRange
+                name={`activity-${index}`}
+                start={item.startDate}
+                end={item.endDate}
+                onStart={(value) => update(index, 'startDate', value)}
+                onEnd={(value) => update(index, 'endDate', value)}
+              />
               <label>Location <input name={`activity-${index}-location`} value={item.location} onChange={(event) => update(index, 'location', event.target.value)} /></label>
               <label>Reference URL <input name={`activity-${index}-url`} type="url" value={item.referenceUrl} onChange={(event) => update(index, 'referenceUrl', event.target.value)} placeholder="https://..." /></label>
             </div>

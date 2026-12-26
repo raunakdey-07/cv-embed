@@ -13,8 +13,9 @@ import { SummarySection } from '../../components/sections/Summary'
 import { VolunteeringSection } from '../../components/sections/Volunteering'
 import { TemplateRenderer } from '../../components/templates/TemplateRenderer'
 import { SectionNav, type NavSection } from '../../components/ui/SectionNav'
-import { getOrderedSectionIds } from '../../lib/contentChecks'
-import { resolveNextActionSection, type BuilderSectionId } from '../../lib/nextAction'
+import { getOrderedSectionIds, isBlankResume } from '../../lib/contentChecks'
+import { resolveNextActionSection } from '../../lib/nextAction'
+import { fieldForIssue } from '../../lib/issueText'
 import { measureReadiness } from '../../lib/readiness'
 import { MAX_PORTABLE_PAYLOAD_CHARS, normalizeResume } from '../../lib/utils'
 import { validateResume } from '../../schema/validators'
@@ -38,6 +39,7 @@ export function BuilderPage() {
   const fileRef = useRef<HTMLInputElement>(null)
   const draft = useDraft()
   const { resume, setResume, saveState, savedAt, draftStatus, draftPreserved } = draft
+  const { showSections } = resume.meta.documentOptions
   const [embedOpen, setEmbedOpen] = useState(false)
   const { notice, showNotice } = useNotice()
   const [activeSection, setActiveSection] = useState<SectionId>('basics')
@@ -74,16 +76,13 @@ export function BuilderPage() {
 
   const validation = useMemo(() => validateResume(resume), [resume])
 
-  const nextIssueSection = useMemo((): BuilderSectionId | null => {
-    const issue = validation.errors[0] ?? validation.warnings[0]
-    return issue ? getSectionFromIssue(issue) : null
-  }, [validation.errors, validation.warnings])
+  const nextIssue = validation.errors[0] ?? validation.warnings[0]
+  const nextIssueSection = nextIssue ? getSectionFromIssue(nextIssue) : null
+  const nextIssueField = nextIssue ? fieldForIssue(nextIssue) : null
 
-  const completion = useMemo(() => measureReadiness(resume), [resume])
+  const readiness = useMemo(() => measureReadiness(resume), [resume])
 
-  const nextActionSection = useMemo((): BuilderSectionId | null => {
-    return resolveNextActionSection(completion.firstMissingEssentialSection, nextIssueSection)
-  }, [completion.firstMissingEssentialSection, nextIssueSection])
+  const nextActionSection = resolveNextActionSection(readiness.firstMissingEssentialSection, nextIssueSection)
 
   const onImportJson = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -130,22 +129,28 @@ export function BuilderPage() {
     }
   }, [showNotice])
 
-  const scrollTo = (id: SectionId) => {
-    // Hidden sections have no panel to scroll to.
-    if (id !== 'document-options' && !resume.meta.documentOptions.showSections[id as ResumeSectionKey]) return
+  /** Basics and Format always have a panel. Other sections can be hidden. */
+  const isShown = useCallback(
+    (id: SectionId) => id === 'basics' || id === 'document-options' || showSections[id],
+    [showSections],
+  )
+
+  /** Opens a section and puts the cursor in it, or in one particular field. */
+  const goTo = useCallback((id: SectionId, fieldName?: string | null) => {
+    if (!isShown(id)) return
     setActiveSection(id)
-    if (isMobileLayout) setMobileView('edit')
-    // Move focus into the section as well as scrolling to it. Without this a
-    // keyboard user who activates a nav tab is still standing on the tab, and
-    // the next Tab goes to the following tab rather than into the section they
-    // just chose. Same pattern as jumpToFirstIssue.
+    setMobileView('edit')
+    // Without moving focus, a keyboard user who picks a tab is still standing on
+    // the tab, and the next Tab goes to the following tab instead of the section.
     requestAnimationFrame(() => {
       const target = document.getElementById(`section-${id}`)
-      target?.scrollIntoView({ behavior: getScrollBehavior(), block: 'nearest' })
-      const field = target?.querySelector<HTMLElement>('input, textarea, select')
+      const named = fieldName ? document.getElementsByName(fieldName)[0] : null
+      const field = named ?? target?.querySelector<HTMLElement>('input, textarea, select')
+      const destination = named ?? target
+      destination?.scrollIntoView({ behavior: getScrollBehavior(), block: named ? 'center' : 'nearest' })
       ;(field ?? target)?.focus({ preventScroll: true })
     })
-  }
+  }, [isShown])
 
   const sectionCls = (id: SectionId) =>
     `section-shell ${activeSection === id ? 'is-active' : ''}`
@@ -200,9 +205,9 @@ export function BuilderPage() {
       id,
       label: meta.get(id)!.label,
       active: activeSection === id,
-      hidden: id !== 'document-options' && !resume.meta.documentOptions.showSections[id as ResumeSectionKey],
+      hidden: !isShown(id),
     }))
-  }, [activeSection, resume])
+  }, [activeSection, isShown, resume])
 
   // Only render editor panels for sections enabled in the resume; hidden
   // sections drop out of the nav too so the editing flow matches the output.
@@ -232,21 +237,8 @@ export function BuilderPage() {
   }, [resume, setResume])
 
   const jumpToFirstIssue = useCallback(() => {
-    const section = nextActionSection
-    if (!section) return
-    if (section !== 'document-options' && !resume.meta.documentOptions.showSections[section as ResumeSectionKey]) {
-      // The flagged section is hidden from the resume; nothing to fix there.
-      return
-    }
-
-    setActiveSection(section)
-    requestAnimationFrame(() => {
-      const target = document.getElementById(`section-${section}`)
-      target?.scrollIntoView({ behavior: getScrollBehavior(), block: 'nearest' })
-      const field = target?.querySelector<HTMLElement>('input, textarea, select')
-      ;(field ?? target)?.focus({ preventScroll: true })
-    })
-  }, [nextActionSection, resume.meta.documentOptions.showSections])
+    if (nextActionSection) goTo(nextActionSection, nextActionSection === nextIssueSection ? nextIssueField : null)
+  }, [goTo, nextActionSection, nextIssueSection, nextIssueField])
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
@@ -329,9 +321,10 @@ export function BuilderPage() {
       {!isMobileLayout || mobileView === 'edit' ? (
       <section className={`left-pane ${isMobileLayout ? 'mobile-pane-enter' : ''}`}>
         <ReadinessStrip
-          resume={resume}
+          readiness={readiness}
           validation={validation}
           nextSection={nextActionSection}
+          isEmpty={isBlankResume(resume)}
           onFixNext={jumpToFirstIssue}
         />
 
@@ -346,7 +339,7 @@ export function BuilderPage() {
           sectionOrder={resume.meta.documentOptions.sectionOrder}
           onToggleSection={toggleSectionVisibility}
           onMoveSection={moveSectionOrder}
-          onSelect={(id) => scrollTo(id as SectionId)}
+          onSelect={(id) => goTo(id as SectionId)}
           onOrganizeToggle={() => { setOrganizeOpen((o) => !o); setFormatOpen(false) }}
           onOrganizeClose={() => setOrganizeOpen(false)}
           formatSheet={

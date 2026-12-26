@@ -57,7 +57,7 @@ test('fresh CV shows the five core sections as empty and scores zero', async ({ 
   await expect(page.getByText('Add your name and contact details to begin.')).toBeVisible()
 
   const navLabels = await page.locator('.section-nav-tabs .nav-tab').allTextContents()
-  expect(navLabels).toEqual(['Summary', 'Education', 'Experience', 'Projects', 'Skills'])
+  expect(navLabels).toEqual(['Basics', 'Summary', 'Education', 'Experience', 'Projects', 'Skills'])
   for (const sectionName of ['Summary', 'Education', 'Experience', 'Projects', 'Skills']) {
     await expect(page.getByRole('heading', { name: sectionName, exact: true })).toBeVisible()
   }
@@ -163,9 +163,8 @@ test('a link that is not a URL is reported to the user', async ({ page }) => {
   await expect(page.getByText('Resume Readiness')).toBeVisible()
 
   // The issue is surfaced in the quality summary rather than silently dropped.
-  await expect(page.locator('.completion-pill').filter({ hasText: /W$/ })).toBeVisible()
-  await page.locator('.completion-pill').filter({ hasText: /W$/ }).first().click()
-  await expect(page.getByText(/must be a complete http:\/\/ or https:\/\/ URL/)).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Fix next: / })).toBeVisible()
+  await expect(page.locator('.completion-totals')).toHaveText('1 warning')
 })
 
 test('an unreadable saved draft is preserved instead of being overwritten', async ({ page }) => {
@@ -253,7 +252,7 @@ test('persisted visibility is not replaced by the default configuration', async 
 
   await page.goto('/builder')
   const navLabels = await page.locator('.section-nav-tabs .nav-tab').allTextContents()
-  expect(navLabels).toEqual(['Experience', 'Skills'])
+  expect(navLabels).toEqual(['Basics', 'Experience', 'Skills'])
   await expect(page.locator('#section-summary')).toHaveCount(0)
   await expect(page.locator('#section-education')).toHaveCount(0)
   await expect(page.locator('#section-projects')).toHaveCount(0)

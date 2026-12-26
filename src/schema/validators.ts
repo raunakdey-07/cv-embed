@@ -1,3 +1,4 @@
+import { describeDateProblem, describeRangeProblem } from '../lib/dates'
 import { clampScore } from '../lib/scoring'
 import { getSafeExternalUrl } from '../lib/url'
 import type { Resume, ResumeSectionKey, ValidationResult } from '../types/resume'
@@ -68,6 +69,14 @@ function validateUrlField(value: string, path: string, warnings: string[]): void
   if (value && !getSafeExternalUrl(value)) {
     warnings.push(`${path} must be a complete http:// or https:// URL`)
   }
+}
+
+function validateDates(section: string, items: Array<{ startDate: string; endDate: string }>, warnings: string[]): void {
+  items.forEach((item, index) => {
+    const problem = describeRangeProblem(item.startDate, item.endDate)
+    if (problem.start) warnings.push(`${section}[${index}].startDate: ${problem.start}`)
+    if (problem.end) warnings.push(`${section}[${index}].endDate: ${problem.end}`)
+  })
 }
 
 function calculateCompletenessScore(resume: Resume): number {
@@ -278,6 +287,17 @@ export function validateResume(resume: Resume): ValidationResult {
   if (isVisible(resume, 'publications')) {
     resume.publications.forEach((item, index) => {
       validateUrlField(item.url, `publications[${index}].url`, warnings)
+    })
+  }
+
+  for (const section of ['education', 'experience', 'projects', 'accomplishments', 'activities', 'volunteering'] as const) {
+    if (isVisible(resume, section)) validateDates(section, resume[section], warnings)
+  }
+  for (const section of ['certifications', 'publications'] as const) {
+    if (!isVisible(resume, section)) continue
+    resume[section].forEach((item, index) => {
+      const problem = describeDateProblem(item.date)
+      if (problem) warnings.push(`${section}[${index}].date: ${problem}`)
     })
   }
 

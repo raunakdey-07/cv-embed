@@ -1,5 +1,7 @@
 import { IconFlag, IconPlus, IconX } from '../ui/Icons'
 import type { VolunteeringItem } from '../../types/resume'
+import { BulletList } from './BulletList'
+import { DateRange } from './DateFields'
 
 interface VolunteeringSectionProps {
   volunteering: VolunteeringItem[]
@@ -12,18 +14,7 @@ export function VolunteeringSection({ volunteering, onChange }: VolunteeringSect
   const add = () => onChange([...volunteering, { ...empty, bullets: [''] }])
   const remove = (index: number) => onChange(volunteering.filter((_, itemIndex) => itemIndex !== index))
   const update = (index: number, key: keyof Omit<VolunteeringItem, 'bullets'>, value: string) => onChange(volunteering.map((item, itemIndex) => itemIndex === index ? { ...item, [key]: value } : item))
-  const updateBullet = (itemIndex: number, bulletIndex: number, value: string) => onChange(volunteering.map((item, index) => {
-    if (index !== itemIndex) return item
-    const bullets = [...item.bullets]
-    bullets[bulletIndex] = value
-    return { ...item, bullets }
-  }))
-  const addBullet = (itemIndex: number) => onChange(volunteering.map((item, index) => index === itemIndex && item.bullets.length < 4 ? { ...item, bullets: [...item.bullets, ''] } : item))
-  const removeBullet = (itemIndex: number, bulletIndex: number) => onChange(volunteering.map((item, index) => {
-    if (index !== itemIndex) return item
-    const bullets = item.bullets.filter((_, bulletIndexValue) => bulletIndexValue !== bulletIndex)
-    return { ...item, bullets: bullets.length > 0 ? bullets : [''] }
-  }))
+  const updateBullets = (index: number, bullets: string[]) => onChange(volunteering.map((item, itemIndex) => itemIndex === index ? { ...item, bullets } : item))
 
   return (
     <section className="panel">
@@ -40,19 +31,16 @@ export function VolunteeringSection({ volunteering, onChange }: VolunteeringSect
             <div className="field-grid">
               <label>Role <input name={`volunteering-${index}-role`} value={item.role} onChange={(event) => update(index, 'role', event.target.value)} /></label>
               <label>Organization <input name={`volunteering-${index}-organization`} value={item.organization} onChange={(event) => update(index, 'organization', event.target.value)} /></label>
-              <label>Start <input name={`volunteering-${index}-start`} value={item.startDate} onChange={(event) => update(index, 'startDate', event.target.value)} placeholder="YYYY-MM or MMM YYYY" /></label>
-              <label>End <input name={`volunteering-${index}-end`} value={item.endDate} onChange={(event) => update(index, 'endDate', event.target.value)} placeholder="YYYY-MM or MMM YYYY" /></label>
+              <DateRange
+                name={`volunteering-${index}`}
+                start={item.startDate}
+                end={item.endDate}
+                onStart={(value) => update(index, 'startDate', value)}
+                onEnd={(value) => update(index, 'endDate', value)}
+              />
               <label>Location <input name={`volunteering-${index}-location`} value={item.location} onChange={(event) => update(index, 'location', event.target.value)} /></label>
             </div>
-            <div className="bullet-group">
-              {item.bullets.map((bullet, bulletIndex) => (
-                <div className="bullet-row" key={`vol-${index}-b-${bulletIndex}`}>
-                  <textarea aria-label={`Volunteering ${index + 1} bullet ${bulletIndex + 1}`} name={`volunteering-${index}-bullet-${bulletIndex}`} rows={2} value={bullet} onChange={(event) => updateBullet(index, bulletIndex, event.target.value)} placeholder={`Bullet ${bulletIndex + 1}`} />
-                  <button type="button" className="bullet-dismiss" title="Remove bullet" aria-label={`Remove volunteering ${index + 1} bullet ${bulletIndex + 1}`} onClick={() => removeBullet(index, bulletIndex)}><IconX size={10} /></button>
-                </div>
-              ))}
-              {item.bullets.length < 4 ? <button type="button" className="add-inline" onClick={() => addBullet(index)}><IconPlus size={12} /> bullet</button> : null}
-            </div>
+            <BulletList label={`Volunteering ${index + 1}`} name={`volunteering-${index}`} bullets={item.bullets} max={4} onChange={(bullets) => updateBullets(index, bullets)} />
           </div>
         ))}
       </div>

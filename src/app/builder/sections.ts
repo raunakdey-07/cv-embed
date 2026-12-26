@@ -40,6 +40,7 @@ export const SECTION_LABELS: Record<SectionId, string> = {
 export function getSectionFromIssue(issue: string): BuilderSectionId {
   const value = issue.toLowerCase()
   if (value.includes('basics')) return 'basics'
+  if (value.includes('summary')) return 'summary'
   if (value.includes('education')) return 'education'
   if (value.includes('experience')) return 'experience'
   if (value.includes('projects') || value.includes('project')) return 'projects'
