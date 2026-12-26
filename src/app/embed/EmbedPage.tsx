@@ -135,6 +135,7 @@ export function EmbedPage() {
   // The host can replace the document over the bridge, so the rendered resume
   // is state rather than a value derived from the URL.
   const [resume, setResume] = useState<Resume | null>(initialResume)
+  const hasResume = resume !== null
 
   // The host's export route. Too large for a portable link means no handoff at
   // all: sending the visitor to a bare /builder would hand them an empty editor
@@ -172,6 +173,17 @@ export function EmbedPage() {
 
     window.parent.postMessage(message, eventOrigin)
   }, [embedId, eventOrigin])
+
+  // Without this a host that asked for a CV that is not there hears nothing,
+  // and cannot tell a missing document from a slow one.
+  useEffect(() => {
+    if (resume) return
+    postBridgeEvent('error', {
+      code: 'resume-not-found',
+      message: 'There is no readable CV at this address. Send one with setResume, or check the link.',
+      fatal: false,
+    })
+  }, [postBridgeEvent, resume])
 
   useEffect(() => {
     if (!resume || !validation) return
@@ -231,7 +243,9 @@ export function EmbedPage() {
         window.cancelAnimationFrame(frame)
       }
     }
-  }, [postBridgeEvent])
+    // The measured element only exists once there is a CV to show, which can be
+    // later than the first render when a host supplies it with setResume.
+  }, [hasResume, postBridgeEvent])
 
   useEffect(() => {
     const root = rootRef.current

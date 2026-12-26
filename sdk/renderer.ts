@@ -73,7 +73,11 @@ export interface CVEmbedInstance {
   destroy: () => void
   update: (nextConfig: Partial<CVEmbedConfig>) => void
   getIframe: () => HTMLIFrameElement
-  /** Sends a validated command to the embedded frame. */
+  /**
+   * Sends a command to the embedded frame. Safe to call straight after
+   * `render`: commands sent before the frame is listening are delivered, in
+   * order, as soon as it is. Returns false only when the frame is gone.
+   */
   send: <T extends CVEmbedHostCommand>(command: T, payload: CVEmbedHostCommandPayloads[T]) => boolean
   isReady: () => boolean
   on: <K extends keyof CVEmbedEvents>(eventName: K, handler: NonNullable<CVEmbedEvents[K]>) => void
@@ -122,23 +126,6 @@ function randomEmbedId(): string {
 
 function mergeEvents(left?: CVEmbedEvents, right?: CVEmbedEvents): CVEmbedEvents {
   return { ...(left ?? {}), ...(right ?? {}) }
-}
-
-/**
- * Forces the frame to load a fresh document.
- *
- * Resume data travels in the URL fragment, so replacing a document produces a
- * new URL that differs from the old one only after the `#`. Navigating an
- * iframe to a URL that differs solely in its fragment is a same-document
- * navigation: the browser keeps the existing document and only scrolls, so the
- * frame never reloads, no second handshake arrives, and `isReady()` stays false
- * for the rest of the instance's life. A cache-busting query parameter makes
- * the difference a real one.
- */
-function withReloadNonce(url: string, count: number): string {
-  const next = new URL(url)
-  next.searchParams.set('_cv', String(count))
-  return next.toString()
 }
 
 const activeInstances = new WeakMap<HTMLElement, CVEmbedInstance>()
@@ -217,7 +204,14 @@ export function renderEmbed(config: CVEmbedConfig): CVEmbedInstance {
   let activeConfig = { ...config }
   let listeners = mergeEvents(config.events)
   let ready = false
-  const embedId = randomEmbedId()
+  // The browser does not hold messages for a page that is still loading: a
+  // command posted before the embed attaches its listener is dropped without a
+  // trace. Commands wait here until the frame has spoken at least once.
+  let connected = false
+  let queued: Array<() => void> = []
+  // Names the document in the frame, not the embed. After `update` the old page
+  // can still send a last message, and only the id tells it from the new one.
+  let embedId = randomEmbedId()
 
   const iframe = document.createElement('iframe')
   const initialUrl = buildEmbedUrl(activeConfig, embedId)
@@ -225,7 +219,6 @@ export function renderEmbed(config: CVEmbedConfig): CVEmbedInstance {
   // message handler can never throw on a value the host supplied.
   let expectedOrigin = new URL(initialUrl).origin
   let currentUrl = initialUrl
-  let reloadCount = 0
   iframe.src = initialUrl
   iframe.width = String(config.width ?? '100%')
   iframe.height = String(config.height ?? 1100)
@@ -258,6 +251,13 @@ export function renderEmbed(config: CVEmbedConfig): CVEmbedInstance {
     const parsed = parseEmbedEvent(event.data, embedId)
     if (!parsed) {
       return
+    }
+
+    if (!connected) {
+      connected = true
+      const waiting = queued
+      queued = []
+      for (const deliver of waiting) deliver()
     }
 
     listeners.onMessage?.(parsed)
@@ -307,6 +307,8 @@ export function renderEmbed(config: CVEmbedConfig): CVEmbedInstance {
 
   const destroy = () => {
     ready = false
+    connected = false
+    queued = []
     window.removeEventListener('message', onMessage)
     if (activeInstances.get(target) === instance) {
       activeInstances.delete(target)
@@ -317,12 +319,15 @@ export function renderEmbed(config: CVEmbedConfig): CVEmbedInstance {
   }
 
   const send = <T extends CVEmbedHostCommand>(command: T, payload: CVEmbedHostCommandPayloads[T]): boolean => {
-    const frame = iframe.contentWindow
-    if (!frame) return false
-    frame.postMessage(
-      { source: HOST_SOURCE, version: PROTOCOL_VERSION, command, embedId, payload },
-      expectedOrigin,
-    )
+    if (!iframe.contentWindow) return false
+    const deliver = () => {
+      iframe.contentWindow?.postMessage(
+        { source: HOST_SOURCE, version: PROTOCOL_VERSION, command, embedId, payload },
+        expectedOrigin,
+      )
+    }
+    if (connected) deliver()
+    else queued.push(deliver)
     return true
   }
 
@@ -343,13 +348,15 @@ export function renderEmbed(config: CVEmbedConfig): CVEmbedInstance {
     activeConfig = merged
     expectedOrigin = new URL(nextUrl).origin
     listeners = mergeEvents(listeners, nextConfig.events)
-    // Compared against the URL this instance was last pointed at, not
-    // `iframe.src`, which carries the reload nonce added below.
     if (currentUrl !== nextUrl) {
       // A reload creates a new document that has not handshaken yet.
       ready = false
-      currentUrl = nextUrl
-      iframe.src = withReloadNonce(nextUrl, ++reloadCount)
+      connected = false
+      // The new id also makes this a new address, so the frame does reload when
+      // only the CV after the # is different.
+      embedId = randomEmbedId()
+      currentUrl = buildEmbedUrl(merged, embedId)
+      iframe.src = currentUrl
     }
 
     if (typeof nextConfig.title !== 'undefined') {

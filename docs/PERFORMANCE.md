@@ -22,18 +22,20 @@ to have a before and after rather than a claim that something is "fast".
 | `EmbedPage` | 10.03 kB | 3.83 kB | `/embed/:id` only |
 | `docxRenderer` | 351.01 kB | 101.17 kB | DOCX export only |
 | `pdfRenderer` | 1,582.04 kB | 529.36 kB | PDF export only |
-| `public/sdk.js` | 73.37 kB | 20.40 kB | host pages that embed |
+| `public/sdk.js` | 27.90 kB | 9.51 kB | host pages that embed |
 
 Same-origin first visit totals about 124 kB across 8 requests. Web fonts add
 about 100 kB, which the Timing API reports as zero because the font host sends
 no `Timing-Allow-Origin` header.
 
 `public/sdk.js` was 158.78 kB / 28.45 kB gzip while it shipped unminified, and
-158.78 kB / 28.45 kB again after Zod schema validation was added at the
-boundary. Minifying it brought the shipped bundle to 75.01 kB / 20.82 kB, 53%
-smaller over the wire, with `keepNames` so stack traces still name their
-functions. It is 73.37 kB / 20.40 kB now, slightly smaller after the reload
-logic changed. The schemas for the embed side live in the `EmbedPage` chunk, so
+73.37 kB / 20.40 kB after minifying, with `keepNames` so stack traces still name
+their functions. Most of what was left was zod. A routine zod update then took
+the file to 98.27 kB / 28.63 kB with no change to the SDK, so the schemas moved
+to `zod/mini`, whose checks are functions the bundler can drop. It is 27.90 kB /
+9.51 kB now, and `npm run check:sdk` fails above 12 kB gzip.
+
+The schemas for the embed side live in the `EmbedPage` chunk, so
 the builder does not carry them. `npm run check:sdk` fails the build if the
 committed artifact stops matching a fresh build of `sdk/`.
 

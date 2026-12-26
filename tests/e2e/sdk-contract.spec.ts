@@ -691,7 +691,7 @@ test.describe('SDK bridge security', () => {
     await expect(frame.locator('.resume-template')).toContainText('Contract User')
   })
 
-  test('a command sent before the handshake does not throw or corrupt state', async ({ page, isMobile }) => {
+  test('commands sent before the handshake are held and delivered in order', async ({ page, isMobile }) => {
     test.skip(isMobile, 'desktop-only flow')
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(error.message))
@@ -709,16 +709,76 @@ test.describe('SDK bridge security', () => {
         height: 700,
       })
       // Fire immediately, before the frame has loaded or handshaken.
-      instance.send('syncState', {})
+      const early = structuredClone(resume)
+      instance.send('setResume', { resume: { ...early, basics: { ...early.basics, name: 'Superseded' } } })
+      instance.send('setResume', { resume: { ...early, basics: { ...early.basics, name: 'Sent Early' } } })
       instance.send('setOptions', { showDownload: false })
-      instance.send('focusSection', { section: 'Skills' })
       ;(window as unknown as { __earlyReady: boolean }).__earlyReady = instance.isReady()
     }, RESUME)
 
     expect(await page.evaluate(() => (window as unknown as { __earlyReady: boolean }).__earlyReady)).toBe(false)
-    await settle(page)
+    const embed = page.frameLocator('#sdk-target iframe')
+    await expect(embed.locator('.resume-template h1')).toHaveText('Sent Early')
+    await expect(embed.getByRole('link', { name: 'Open in Builder' })).toHaveCount(0)
     expect(errors).toEqual([])
-    await expect(page.frameLocator('#sdk-target iframe').locator('.resume-template').first()).toBeVisible()
+  })
+
+  test('commands sent while update reloads the frame reach the new document', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'desktop-only flow')
+    await mountHost(page)
+    await expect.poll(() => countKind(page, 'ready')).toBeGreaterThan(0)
+
+    await page.evaluate((resume) => {
+      const { __instance } = window as unknown as { __instance: CVEmbedInstance }
+      __instance.update({ resumeData: { ...resume, basics: { ...resume.basics, name: 'From Update' } } })
+      __instance.send('setOptions', { showDownload: false })
+    }, RESUME)
+
+    const embed = page.frameLocator('#sdk-target iframe')
+    await expect(embed.locator('.resume-template h1')).toHaveText('From Update')
+    await expect(embed.getByRole('link', { name: 'Open in Builder' })).toHaveCount(0)
+  })
+
+  test('a last message from the old page does not take the commands meant for the new one', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'desktop-only flow')
+    await mountHost(page)
+    await expect.poll(() => countKind(page, 'ready')).toBeGreaterThan(0)
+
+    // The old page keeps talking until the moment it is replaced.
+    await (await embedFrame(page)).evaluate(() => {
+      const embedId = new URL(window.location.href).searchParams.get('embedId')
+      const message = { source: 'cv-embed', version: '2', event: 'heightChange', embedId, payload: { height: 777 } }
+      const talk = () => window.parent.postMessage(message, '*')
+      window.setInterval(talk, 1)
+      window.addEventListener('pagehide', talk)
+    })
+    await page.evaluate((resume) => {
+      const { __instance } = window as unknown as { __instance: CVEmbedInstance }
+      __instance.update({ resumeData: { ...resume, basics: { ...resume.basics, name: 'From Update' } } })
+      __instance.send('setOptions', { showDownload: false })
+    }, RESUME)
+
+    const embed = page.frameLocator('#sdk-target iframe')
+    await expect(embed.locator('.resume-template h1')).toHaveText('From Update')
+    await expect(embed.getByRole('link', { name: 'Open in Builder' })).toHaveCount(0)
+  })
+
+  test('reports a missing CV, then sizes the frame once the host supplies one', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'desktop-only flow')
+    await mountHost(page, { resumeData: undefined, resumeId: 'does-not-exist' })
+
+    await expect.poll(async () => (await readLog(page))
+      .filter((entry) => entry.kind === 'error')
+      .map((entry) => (entry as unknown as { payload: { code: string; fatal: boolean } }).payload),
+    ).toContainEqual(expect.objectContaining({ code: 'resume-not-found', fatal: false }))
+    expect(await countKind(page, 'height')).toBe(0)
+
+    await page.evaluate((resume) => {
+      ;(window as unknown as { __instance: CVEmbedInstance }).__instance.send('setResume', { resume })
+    }, RESUME)
+
+    await expect.poll(() => countKind(page, 'height')).toBeGreaterThan(0)
+    await expect.poll(() => countKind(page, 'ready')).toBeGreaterThan(0)
   })
 
   test('stops delivering events once the instance is destroyed', async ({ page, isMobile }) => {

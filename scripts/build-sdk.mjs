@@ -1,5 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
+import { gzipSync } from 'node:zlib'
 import { build } from 'vite'
 import { PROTOCOL_VERSION, SDK_VERSION } from '../sdk/protocol.ts'
 import { assertPublicSurface } from './assert-sdk-surface.ts'
@@ -7,12 +8,18 @@ import { assertPublicSurface } from './assert-sdk-surface.ts'
 const checkOnly = process.argv.includes('--check')
 
 /**
- * Minified, because every host page downloads this file and the shipped bundle
- * is 53% smaller over the wire than readable output (158.8 kB -> 75.3 kB raw,
- * 28.4 kB -> 21.1 kB gzip, measured). No source map: a map would add 408 kB to
- * the repository to serve a debugging aid for a four-member public surface, and
- * the SDK types and protocol doc are the debugging path. Errors reach hosts
- * through `onError` with codes rather than as throws from minified frames.
+ * Host pages pay for every byte of this file. The limit leaves room for ordinary
+ * changes and fails on the kind that is easy to miss, such as a dependency
+ * update that pulls in a whole library again.
+ */
+const MAX_GZIP_BYTES = 12_000
+
+/**
+ * Minified, because every host page downloads this file. No source map: it
+ * would add several hundred kB to the repository to serve a debugging aid for a
+ * four-member public surface, and the SDK types and protocol doc are the
+ * debugging path. Errors reach hosts through `onError` with codes rather than
+ * as throws from minified frames. Sizes are recorded in docs/PERFORMANCE.md.
  *
  * `keepNames` preserves function names in stack traces, which is what keeps a
  * minified SDK debuggable at all.
@@ -48,6 +55,11 @@ if (!chunk) {
   throw new Error('SDK build produced no JavaScript chunk')
 }
 
+const gzipBytes = gzipSync(chunk.code).length
+if (gzipBytes > MAX_GZIP_BYTES) {
+  throw new Error(`public/sdk.js is ${gzipBytes} bytes gzipped, over the ${MAX_GZIP_BYTES} byte limit.`)
+}
+
 const targetPath = fileURLToPath(new URL('../public/sdk.js', import.meta.url))
 const current = await readFile(targetPath, 'utf8').catch(() => '')
 
@@ -56,9 +68,9 @@ if (checkOnly) {
     throw new Error('public/sdk.js is stale. Run npm run build:sdk and commit the result.')
   }
   assertPublicSurface(current)
-  console.log(`public/sdk.js matches the TypeScript SDK source (SDK ${SDK_VERSION}, protocol ${PROTOCOL_VERSION})`)
+  console.log(`public/sdk.js matches the TypeScript SDK source (SDK ${SDK_VERSION}, protocol ${PROTOCOL_VERSION}, ${gzipBytes} bytes gzipped)`)
 } else {
   assertPublicSurface(chunk.code)
   await writeFile(targetPath, chunk.code)
-  console.log(`Wrote public/sdk.js from sdk/index.ts (SDK ${SDK_VERSION}, protocol ${PROTOCOL_VERSION})`)
+  console.log(`Wrote public/sdk.js from sdk/index.ts (SDK ${SDK_VERSION}, protocol ${PROTOCOL_VERSION}, ${gzipBytes} bytes gzipped)`)
 }
