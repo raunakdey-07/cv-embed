@@ -66,18 +66,29 @@ export function SectionNav({
   }, [onOpenSheet, openSheet])
 
   // Keep the highlighted tab in the visible part of a row that scrolls sideways.
-  // Not scrollIntoView, which would also move the page.
+  // Not scrollIntoView, which would also move the page. And never during a press:
+  // the tab would slide away from under the finger, and the click would be lost.
+  const isPressed = useRef(false)
+  useEffect(() => {
+    const release = () => { isPressed.current = false }
+    window.addEventListener('pointerup', release)
+    window.addEventListener('pointercancel', release)
+    return () => {
+      window.removeEventListener('pointerup', release)
+      window.removeEventListener('pointercancel', release)
+    }
+  }, [])
   const activeId = sections.find((section) => section.active)?.id
   useEffect(() => {
     const row = tabsRef.current
     const tab = row?.querySelector<HTMLElement>('.nav-tab.active')
-    if (!row || !tab) return
+    if (!row || !tab || isPressed.current) return
     row.scrollTo({ left: tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2 })
   }, [activeId])
 
   return (
     <nav className="section-nav" ref={rootRef} aria-label="Resume sections">
-      <div className="section-nav-tabs" ref={tabsRef}>
+      <div className="section-nav-tabs" ref={tabsRef} onPointerDown={() => { isPressed.current = true }}>
         {sections.map((s) => (
           <button
             key={s.id}

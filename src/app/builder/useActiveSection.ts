@@ -38,12 +38,17 @@ export function useActiveSection(isShowing: boolean) {
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(update)
     }
+    // Only a cursor that enters a section changes the answer. Pressing a tab also
+    // takes the cursor out of the form, and must not move the highlight first.
+    const onFocusIn = (event: FocusEvent) => {
+      if ((event.target as Element).closest('.section-shell')) schedule()
+    }
     window.addEventListener('scroll', schedule, { passive: true })
-    document.addEventListener('focusin', schedule)
+    document.addEventListener('focusin', onFocusIn)
     return () => {
       cancelAnimationFrame(frame)
       window.removeEventListener('scroll', schedule)
-      document.removeEventListener('focusin', schedule)
+      document.removeEventListener('focusin', onFocusIn)
     }
   }, [isShowing, update])
 

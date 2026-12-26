@@ -25,6 +25,29 @@ for (const [width, height] of [[1440, 900], [1024, 768]]) {
   })
 }
 
+// A person holds a press for about a tenth of a second. If the tabs move in that
+// time, the finger comes up over something else and the click is lost.
+for (const width of [390, 1024]) {
+  test(`a tab stays under the finger at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto(builderLink(sampleResume()))
+    await page.locator('.nav-tab', { hasText: 'Education' }).click()
+    await scrollingStopped(page)
+    // The cursor goes into the next section, which is further down the screen.
+    await page.locator('#section-experience input').first().evaluate((field) => (field as HTMLElement).focus({ preventScroll: true }))
+    await expect(page.locator('.nav-tab.active')).toHaveText('Experience')
+
+    const tab = page.locator('.nav-tab', { hasText: 'Projects' })
+    const before = (await tab.boundingBox())!
+    await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2)
+    await page.mouse.down()
+    await page.waitForTimeout(120)
+    expect((await tab.boundingBox())!.x).toBeCloseTo(before.x, 0)
+    await page.mouse.up()
+    await expect(page.locator('#section-projects input').first()).toBeFocused()
+  })
+}
+
 for (const width of [320, 360, 640, 641, 900, 901, 1024, 1101]) {
   test(`nothing scrolls sideways at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 })
