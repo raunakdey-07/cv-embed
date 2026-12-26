@@ -1,7 +1,7 @@
 import { describeDateProblem, describeRangeProblem } from '../lib/dates'
 import { clampScore } from '../lib/scoring'
 import { getSafeExternalUrl } from '../lib/url'
-import type { Resume, ResumeSectionKey, ValidationResult } from '../types/resume'
+import { createDefaultDocumentOptions, type Resume, type ResumeSectionKey, type ValidationIssue, type ValidationResult } from '../types/resume'
 import { resumeSchema } from './resumeSchema'
 
 const MAX_EXPERIENCE_BULLETS = 4
@@ -9,6 +9,8 @@ const MAX_PROJECT_BULLETS = 3
 const MAX_ACCOMPLISHMENT_BULLETS = 3
 const MAX_VOLUNTEERING_BULLETS = 4
 const MAX_BULLET_CHARS = 180
+
+const SECTIONS = createDefaultDocumentOptions().showSections
 
 const ERROR_PENALTY = 15
 const WARNING_PENALTY = 3
@@ -65,17 +67,19 @@ function dedupeAndFindDuplicates(skills: string[]): string[] {
   return [...duplicates]
 }
 
-function validateUrlField(value: string, path: string, warnings: string[]): void {
+type Warn = (section: ValidationIssue['section'], code: string, message: string) => void
+
+function validateUrlField(value: string, section: ValidationIssue['section'], path: string, warn: Warn): void {
   if (value && !getSafeExternalUrl(value)) {
-    warnings.push(`${path} must be a complete http:// or https:// URL`)
+    warn(section, 'invalid-url', `${path} must be a complete http:// or https:// URL`)
   }
 }
 
-function validateDates(section: string, items: Array<{ startDate: string; endDate: string }>, warnings: string[]): void {
+function validateDates(section: ResumeSectionKey, items: Array<{ startDate: string; endDate: string }>, warn: Warn): void {
   items.forEach((item, index) => {
     const problem = describeRangeProblem(item.startDate, item.endDate)
-    if (problem.start) warnings.push(`${section}[${index}].startDate: ${problem.start}`)
-    if (problem.end) warnings.push(`${section}[${index}].endDate: ${problem.end}`)
+    if (problem.start) warn(section, 'invalid-date', `${section}[${index}].startDate: ${problem.start}`)
+    if (problem.end) warn(section, 'invalid-date', `${section}[${index}].endDate: ${problem.end}`)
   })
 }
 
@@ -127,42 +131,48 @@ function calculateCompletenessScore(resume: Resume): number {
   return clampScore(Math.round((checks.filter(Boolean).length / checks.length) * 100))
 }
 
-function emptyResult(errors: string[], warnings: string[]): ValidationResult {
+function toResult(issues: ValidationIssue[], qualityScore: number, completenessScore: number): ValidationResult {
+  const messages = (severity: ValidationIssue['severity']) => issues.filter((issue) => issue.severity === severity).map((issue) => issue.message)
+  const errors = messages('error')
   return {
-    valid: false,
-    warnings,
+    valid: errors.length === 0,
+    issues,
     errors,
-    qualityScore: 0,
-    completenessScore: 0,
-    score: 0,
+    warnings: messages('warning'),
+    qualityScore,
+    completenessScore,
+    score: clampScore(Math.round((qualityScore + completenessScore) / 2)),
   }
 }
 
 export function validateResume(resume: Resume): ValidationResult {
-  const errors: string[] = []
-  const warnings: string[] = []
+  const errors: ValidationIssue[] = []
+  const warnings: ValidationIssue[] = []
+  const fail: Warn = (section, code, message) => errors.push({ severity: 'error', section, code, message })
+  const warn: Warn = (section, code, message) => warnings.push({ severity: 'warning', section, code, message })
 
   const schemaResult = resumeSchema.safeParse(resume)
   if (!schemaResult.success) {
     for (const issue of schemaResult.error.issues) {
-      const path = issue.path.join('.')
-      errors.push(`${path}: ${issue.message}`)
+      const [root] = issue.path
+      const section = typeof root === 'string' && root in SECTIONS ? root as ResumeSectionKey : 'basics'
+      fail(section, 'schema', `${issue.path.join('.')}: ${issue.message}`)
     }
-    return emptyResult(errors, warnings)
+    return toResult(errors, 0, 0)
   }
 
   if (isBlank(resume.basics.name)) {
-    errors.push('basics.name is required')
+    fail('basics', 'required', 'basics.name is required')
   }
   if (isBlank(resume.basics.email) && isBlank(resume.basics.phone)) {
-    errors.push('basics requires an email address or phone number')
+    fail('basics', 'required', 'basics requires an email address or phone number')
   }
   if (!isBlank(resume.basics.email) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(resume.basics.email.trim())) {
-    warnings.push('basics.email should use a valid email address')
+    warn('basics', 'invalid-email', 'basics.email should use a valid email address')
   }
 
   if (isVisible(resume, 'summary') && isBlank(resume.basics.summary)) {
-    warnings.push('Adding a concise summary may improve profile strength')
+    warn('summary', 'empty', 'Adding a concise summary may improve profile strength')
   }
 
   if (isVisible(resume, 'education')) {
@@ -176,22 +186,22 @@ export function validateResume(resume: Resume): ValidationResult {
       item.location,
     ]))
     if (!meaningfulEducation) {
-      warnings.push('Add at least one education entry or hide the Education section')
+      warn('education', 'minimum', 'Add at least one education entry or hide the Education section')
     }
     resume.education.forEach((item, index) => {
-      if (isBlank(item.institution)) warnings.push(`education[${index}].institution will appear empty`)
-      if (isBlank(item.degree)) warnings.push(`education[${index}].degree will appear empty`)
+      if (isBlank(item.institution)) warn('education', 'empty', `education[${index}].institution will appear empty`)
+      if (isBlank(item.degree)) warn('education', 'empty', `education[${index}].degree will appear empty`)
     })
   }
 
   if (isVisible(resume, 'experience')) {
     resume.experience.forEach((item, index) => {
       if (item.bullets.length > MAX_EXPERIENCE_BULLETS) {
-        warnings.push(`experience[${index}] has more than ${MAX_EXPERIENCE_BULLETS} bullets`)
+        warn('experience', 'max-items', `experience[${index}] has more than ${MAX_EXPERIENCE_BULLETS} bullets`)
       }
       item.bullets.forEach((bullet, bulletIndex) => {
         if (bullet.length > MAX_BULLET_CHARS) {
-          warnings.push(`experience[${index}].bullets[${bulletIndex}] is longer than ${MAX_BULLET_CHARS} characters`)
+          warn('experience', 'max-length', `experience[${index}].bullets[${bulletIndex}] is longer than ${MAX_BULLET_CHARS} characters`)
         }
       })
     })
@@ -200,15 +210,15 @@ export function validateResume(resume: Resume): ValidationResult {
   if (isVisible(resume, 'projects')) {
     resume.projects.forEach((item, index) => {
       if (item.bullets.length > MAX_PROJECT_BULLETS) {
-        warnings.push(`projects[${index}] has more than ${MAX_PROJECT_BULLETS} bullets`)
+        warn('projects', 'max-items', `projects[${index}] has more than ${MAX_PROJECT_BULLETS} bullets`)
       }
       item.bullets.forEach((bullet, bulletIndex) => {
         if (bullet.length > MAX_BULLET_CHARS) {
-          warnings.push(`projects[${index}].bullets[${bulletIndex}] is longer than ${MAX_BULLET_CHARS} characters`)
+          warn('projects', 'max-length', `projects[${index}].bullets[${bulletIndex}] is longer than ${MAX_BULLET_CHARS} characters`)
         }
       })
-      validateUrlField(item.projectLink, `projects[${index}].projectLink`, warnings)
-      validateUrlField(item.repoLink, `projects[${index}].repoLink`, warnings)
+      validateUrlField(item.projectLink, 'projects', `projects[${index}].projectLink`, warn)
+      validateUrlField(item.repoLink, 'projects', `projects[${index}].repoLink`, warn)
     })
   }
 
@@ -231,7 +241,7 @@ export function validateResume(resume: Resume): ValidationResult {
       ...item.bullets,
     ]))
     if (!hasExperience && !hasProjects) {
-      warnings.push('Add at least one experience or project entry, or hide those sections')
+      warn(isVisible(resume, 'experience') ? 'experience' : 'projects', 'minimum', 'Add at least one experience or project entry, or hide those sections')
     }
   }
 
@@ -244,88 +254,80 @@ export function validateResume(resume: Resume): ValidationResult {
   const uniqueSkills = [...new Set(allSkills.map((skill) => skill.trim().toLowerCase()).filter(Boolean))]
   const duplicateSkills = dedupeAndFindDuplicates(allSkills)
   if (duplicateSkills.length > 0) {
-    warnings.push(`Duplicate skills detected: ${duplicateSkills.join(', ')}`)
+    warn('skills', 'duplicate', `Duplicate skills detected: ${duplicateSkills.join(', ')}`)
   }
   if (isVisible(resume, 'skills') && uniqueSkills.length < 3) {
-    warnings.push('Add at least 3 distinct skills for a more complete Skills section')
+    warn('skills', 'minimum', 'Add at least 3 distinct skills for a more complete Skills section')
   }
 
   if (isVisible(resume, 'certifications')) {
     resume.certifications.forEach((item, index) => {
-      validateUrlField(item.credentialUrl, `certifications[${index}].credentialUrl`, warnings)
+      validateUrlField(item.credentialUrl, 'certifications', `certifications[${index}].credentialUrl`, warn)
     })
   }
   if (isVisible(resume, 'accomplishments')) {
     resume.accomplishments.forEach((item, index) => {
       if (item.bullets.length > MAX_ACCOMPLISHMENT_BULLETS) {
-        warnings.push(`accomplishments[${index}] has more than ${MAX_ACCOMPLISHMENT_BULLETS} bullets`)
+        warn('accomplishments', 'max-items', `accomplishments[${index}] has more than ${MAX_ACCOMPLISHMENT_BULLETS} bullets`)
       }
       item.bullets.forEach((bullet, bulletIndex) => {
         if (bullet.length > MAX_BULLET_CHARS) {
-          warnings.push(`accomplishments[${index}].bullets[${bulletIndex}] is longer than ${MAX_BULLET_CHARS} characters`)
+          warn('accomplishments', 'max-length', `accomplishments[${index}].bullets[${bulletIndex}] is longer than ${MAX_BULLET_CHARS} characters`)
         }
       })
     })
   }
   if (isVisible(resume, 'activities')) {
     resume.activities.forEach((item, index) => {
-      validateUrlField(item.referenceUrl, `activities[${index}].referenceUrl`, warnings)
+      validateUrlField(item.referenceUrl, 'activities', `activities[${index}].referenceUrl`, warn)
     })
   }
   if (isVisible(resume, 'volunteering')) {
     resume.volunteering.forEach((item, index) => {
       if (item.bullets.length > MAX_VOLUNTEERING_BULLETS) {
-        warnings.push(`volunteering[${index}] has more than ${MAX_VOLUNTEERING_BULLETS} bullets`)
+        warn('volunteering', 'max-items', `volunteering[${index}] has more than ${MAX_VOLUNTEERING_BULLETS} bullets`)
       }
       item.bullets.forEach((bullet, bulletIndex) => {
         if (bullet.length > MAX_BULLET_CHARS) {
-          warnings.push(`volunteering[${index}].bullets[${bulletIndex}] is longer than ${MAX_BULLET_CHARS} characters`)
+          warn('volunteering', 'max-length', `volunteering[${index}].bullets[${bulletIndex}] is longer than ${MAX_BULLET_CHARS} characters`)
         }
       })
     })
   }
   if (isVisible(resume, 'publications')) {
     resume.publications.forEach((item, index) => {
-      validateUrlField(item.url, `publications[${index}].url`, warnings)
+      validateUrlField(item.url, 'publications', `publications[${index}].url`, warn)
     })
   }
 
   for (const section of ['education', 'experience', 'projects', 'accomplishments', 'activities', 'volunteering'] as const) {
-    if (isVisible(resume, section)) validateDates(section, resume[section], warnings)
+    if (isVisible(resume, section)) validateDates(section, resume[section], warn)
   }
   for (const section of ['certifications', 'publications'] as const) {
     if (!isVisible(resume, section)) continue
     resume[section].forEach((item, index) => {
       const problem = describeDateProblem(item.date)
-      if (problem) warnings.push(`${section}[${index}].date: ${problem}`)
+      if (problem) warn(section, 'invalid-date', `${section}[${index}].date: ${problem}`)
     })
   }
 
   resume.basics.links.forEach((link, index) => {
-    validateUrlField(link.url, `basics.links[${index}].url`, warnings)
+    validateUrlField(link.url, 'basics', `basics.links[${index}].url`, warn)
   })
 
   const roughLength = JSON.stringify(resume).length
   if (roughLength > 6000) {
-    warnings.push('Resume may be longer than one page. Check the PDF page estimate before export.')
+    warn('basics', 'length', 'Resume may be longer than one page. Check the PDF page estimate before export.')
   }
 
   // The rubric applies error/warning penalties to a content-bearing CV. The
   // completeness score is also the content coverage gate, so default sections
   // and formatting alone cannot produce a non-zero quality score.
   const completenessScore = calculateCompletenessScore(resume)
-  const penaltyAdjustedQuality = clampScore(100 - errors.length * ERROR_PENALTY - warningPenalty(warnings))
+  const penaltyAdjustedQuality = clampScore(100 - errors.length * ERROR_PENALTY - warningPenalty(warnings.map((issue) => issue.message)))
   const qualityScore = completenessScore === 0
     ? 0
     : clampScore(Math.round(penaltyAdjustedQuality * completenessScore / 100))
-  const score = clampScore(Math.round((qualityScore + completenessScore) / 2))
 
-  return {
-    valid: errors.length === 0,
-    warnings,
-    errors,
-    qualityScore,
-    completenessScore,
-    score,
-  }
+  return toResult([...errors, ...warnings], qualityScore, completenessScore)
 }

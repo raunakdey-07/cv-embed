@@ -4,12 +4,14 @@ import { createDownloadFileName, withUpdatedTimestamp } from '../../lib/utils'
 import type { Resume } from '../../types/resume'
 import type { ShowNotice } from './useNotice'
 
-function downloadJson(resume: Resume, fileName = 'resume.json'): void {
-  const blob = new Blob([JSON.stringify(resume, null, 2)], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url; a.download = fileName
-  document.body.appendChild(a); a.click(); a.remove()
+export function downloadText(text: string, fileName: string, type = 'text/plain'): void {
+  const url = URL.createObjectURL(new Blob([text], { type }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = fileName
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
   URL.revokeObjectURL(url)
 }
 
@@ -60,7 +62,7 @@ export function useExports(resume: Resume, showNotice: ShowNotice) {
 
   const onDownloadJson = useCallback(() => {
     try {
-      downloadJson(withUpdatedTimestamp(resume), createDownloadFileName(resume.basics.name, 'json'))
+      downloadText(JSON.stringify(withUpdatedTimestamp(resume), null, 2), createDownloadFileName(resume.basics.name, 'json'), 'application/json')
       showNotice('JSON downloaded.')
     } catch {
       showNotice('JSON export failed. Your draft is unchanged.', 'error')

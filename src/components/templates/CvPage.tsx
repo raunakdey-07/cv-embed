@@ -75,6 +75,14 @@ export function CvPage({ resume, zoom, onPageCount }: CvPageProps) {
     return () => observer.disconnect()
   }, [])
 
+  // The zoomed desk has different margins and scrollbars. Measure it again in
+  // the same commit as the zoom change, before ResizeObserver reports the new
+  // width a frame later.
+  useLayoutEffect(() => {
+    const frame = frameRef.current
+    if (frame) setFrameWidth(frame.clientWidth)
+  }, [zoom])
+
   // Text is measured to find the page breaks, so it is measured again once the
   // font it will really use has arrived.
   useLayoutEffect(() => {

@@ -778,6 +778,71 @@ test.describe('SDK bridge security', () => {
     await expect.poll(() => countKind(page, 'ready')).toBeGreaterThan(0)
   })
 
+  test('handlers add up, survive one that throws, and can be removed', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'desktop-only flow')
+    const pageErrors: string[] = []
+    page.on('pageerror', (error) => pageErrors.push(error.message))
+    await mountHost(page)
+    await expect.poll(() => countKind(page, 'ready')).toBeGreaterThan(0)
+
+    const calls = () => page.evaluate(() => (window as unknown as { __calls: string[] }).__calls.splice(0))
+    const sync = async () => {
+      const before = await countKind(page, 'ready')
+      await page.evaluate(() => (window as unknown as { __instance: CVEmbedInstance }).__instance.send('syncState', {}))
+      // The handler from render() is still called throughout.
+      await expect.poll(() => countKind(page, 'ready')).toBeGreaterThan(before)
+      return [...new Set(await calls())]
+    }
+
+    await page.evaluate(() => {
+      const w = window as unknown as { __instance: CVEmbedInstance; __calls: string[]; __first: () => void }
+      w.__calls = []
+      w.__first = () => { w.__calls.push('first') }
+      w.__instance.on('onReady', () => { throw new Error('broken handler') })
+      w.__instance.on('onReady', w.__first)
+      w.__instance.on('onReady', () => { w.__calls.push('second') })
+    })
+    expect(await sync()).toEqual(['first', 'second'])
+    expect(pageErrors).toContain('broken handler')
+
+    await page.evaluate(() => {
+      const w = window as unknown as { __instance: CVEmbedInstance; __first: () => void }
+      w.__instance.off('onReady', w.__first)
+    })
+    expect(await sync()).toEqual(['second'])
+
+    const before = await countKind(page, 'ready')
+    await page.evaluate(() => {
+      const { __instance } = window as unknown as { __instance: CVEmbedInstance }
+      __instance.off('onReady')
+      __instance.send('syncState', {})
+    })
+    await settle(page)
+    expect(await countKind(page, 'ready')).toBe(before)
+  })
+
+  test('sections can be named by a key that does not depend on the heading', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'desktop-only flow')
+    await mountHost(page, {
+      resumeData: {
+        ...RESUME,
+        activities: [{ role: 'Captain', organization: 'Chess club', location: '', startDate: '', endDate: '', referenceUrl: '' }],
+      },
+    })
+    const frame = await embedFrame(page)
+    const heading = frame.locator('h2', { hasText: 'Extra-curricular Activities' })
+    await heading.waitFor()
+    for (const section of ['activities', 'extra-curricular activities']) {
+      await frame.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+      await page.evaluate((name) => {
+        ;(window as unknown as { __instance: CVEmbedInstance }).__instance.send('focusSection', { section: name })
+      }, section)
+      await expect(heading).toBeFocused()
+    }
+    await expect.poll(async () => (await readLog(page)).filter((entry) => entry.kind === 'sectionFocus').map((entry) => entry.payload))
+      .toContainEqual({ section: 'Summary', key: 'summary' })
+  })
+
   test('stops delivering events once the instance is destroyed', async ({ page, isMobile }) => {
     test.skip(isMobile, 'desktop-only flow')
     await mountHost(page)

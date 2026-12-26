@@ -37,7 +37,8 @@ export interface CVEmbedEvents {
   onReady?: (payload: Record<string, unknown>) => void
   onHeightChange?: (payload: { height: number }) => void
   onValidationChange?: (payload: Record<string, unknown>) => void
-  onSectionFocus?: (payload: { section: string }) => void
+  /** `key` is stable, such as `activities`. `section` is the heading the reader sees. */
+  onSectionFocus?: (payload: { section: string; key: string }) => void
   onExport?: (payload: Record<string, unknown>) => void
   onError?: (payload: CVEmbedErrorPayload) => void
   /** Every validated protocol event, after schema validation, before dispatch. */
@@ -45,6 +46,7 @@ export interface CVEmbedEvents {
 }
 
 export interface CVEmbedConfig {
+  /** A name for this frame, returned in `ready`. It does not load anything. */
   resumeId?: string
   resumeData?: unknown
   target: string | HTMLElement
@@ -80,7 +82,9 @@ export interface CVEmbedInstance {
    */
   send: <T extends CVEmbedHostCommand>(command: T, payload: CVEmbedHostCommandPayloads[T]) => boolean
   isReady: () => boolean
+  /** Adds a handler. Handlers given to `render` and added earlier stay. */
   on: <K extends keyof CVEmbedEvents>(eventName: K, handler: NonNullable<CVEmbedEvents[K]>) => void
+  /** Removes one handler, or every handler for the event when none is given. */
   off: <K extends keyof CVEmbedEvents>(eventName: K, handler?: NonNullable<CVEmbedEvents[K]>) => void
 }
 
@@ -124,8 +128,38 @@ function randomEmbedId(): string {
   return `cvembed_${Math.random().toString(36).slice(2, 10)}`
 }
 
-function mergeEvents(left?: CVEmbedEvents, right?: CVEmbedEvents): CVEmbedEvents {
-  return { ...(left ?? {}), ...(right ?? {}) }
+type EventName = keyof CVEmbedEvents
+
+/** The handlers of one embed: the set given in the config, and those added with `on`. */
+function createListeners(initial: CVEmbedEvents = {}) {
+  let configured = { ...initial }
+  const added = new Map<EventName, Set<unknown>>()
+
+  return {
+    configure(events: CVEmbedEvents = {}) {
+      configured = { ...configured, ...events }
+    },
+    add(name: EventName, handler: unknown) {
+      added.set(name, (added.get(name) ?? new Set()).add(handler))
+    },
+    remove(name: EventName, handler?: unknown) {
+      if (!handler || configured[name] === handler) configured[name] = undefined
+      if (handler) added.get(name)?.delete(handler)
+      else added.delete(name)
+    },
+    emit<K extends EventName>(name: K, payload: Parameters<NonNullable<CVEmbedEvents[K]>>[0]) {
+      for (const handler of [configured[name], ...(added.get(name) ?? [])]) {
+        if (typeof handler !== 'function') continue
+        try {
+          (handler as (value: typeof payload) => void)(payload)
+        } catch (error) {
+          // One broken handler must not silence the others, or stop the frame
+          // from being sized. Rethrown on its own so the host still sees it.
+          setTimeout(() => { throw error })
+        }
+      }
+    },
+  }
 }
 
 const activeInstances = new WeakMap<HTMLElement, CVEmbedInstance>()
@@ -202,7 +236,7 @@ export function renderEmbed(config: CVEmbedConfig): CVEmbedInstance {
   activeInstances.get(target)?.destroy()
 
   let activeConfig = { ...config }
-  let listeners = mergeEvents(config.events)
+  const listeners = createListeners(config.events)
   let ready = false
   // The browser does not hold messages for a page that is still loading: a
   // command posted before the embed attaches its listener is dropped without a
@@ -237,7 +271,7 @@ export function renderEmbed(config: CVEmbedConfig): CVEmbedInstance {
   const appliedHeight = () => Math.max(0, Math.min(MAX_IFRAME_HEIGHT, Math.round(Number(iframe.height) || 0)))
 
   const emitError = (code: string, message: string, fatal = false) => {
-    listeners.onError?.({ code, message, fatal })
+    listeners.emit('onError', { code, message, fatal })
   }
 
   const onMessage = (event: MessageEvent) => {
@@ -260,21 +294,21 @@ export function renderEmbed(config: CVEmbedConfig): CVEmbedInstance {
       for (const deliver of waiting) deliver()
     }
 
-    listeners.onMessage?.(parsed)
+    listeners.emit('onMessage', parsed)
 
     switch (parsed.event) {
       case 'ready':
         ready = true
-        listeners.onReady?.(parsed.payload)
+        listeners.emit('onReady', parsed.payload)
         return
       case 'validationChange':
-        listeners.onValidationChange?.(parsed.payload)
+        listeners.emit('onValidationChange', parsed.payload)
         return
       case 'sectionFocus':
-        listeners.onSectionFocus?.({ section: String(parsed.payload.section) })
+        listeners.emit('onSectionFocus', { section: String(parsed.payload.section), key: String(parsed.payload.key ?? '') })
         return
       case 'export':
-        listeners.onExport?.(parsed.payload)
+        listeners.emit('onExport', parsed.payload)
         return
       case 'error':
         emitError(
@@ -285,17 +319,17 @@ export function renderEmbed(config: CVEmbedConfig): CVEmbedInstance {
         return
       case 'heightChange': {
         if (activeConfig.options?.autoHeight === false) {
-          listeners.onHeightChange?.({ height: appliedHeight() })
+          listeners.emit('onHeightChange', { height: appliedHeight() })
           return
         }
         const height = Math.min(MAX_IFRAME_HEIGHT, Math.round(Number(parsed.payload.height)))
         if (height <= 0) {
           // Never collapse the frame; report what it is actually sized to.
-          listeners.onHeightChange?.({ height: appliedHeight() })
+          listeners.emit('onHeightChange', { height: appliedHeight() })
           return
         }
         iframe.height = String(height)
-        listeners.onHeightChange?.({ height })
+        listeners.emit('onHeightChange', { height })
         return
       }
     }
@@ -337,7 +371,6 @@ export function renderEmbed(config: CVEmbedConfig): CVEmbedInstance {
       ...nextConfig,
       theme: { ...(activeConfig.theme ?? {}), ...(nextConfig.theme ?? {}) },
       options: { ...(activeConfig.options ?? {}), ...(nextConfig.options ?? {}) },
-      events: mergeEvents(activeConfig.events, nextConfig.events),
     }
 
     // Build before committing. buildEmbedUrl throws on a malformed baseUrl; if
@@ -347,7 +380,7 @@ export function renderEmbed(config: CVEmbedConfig): CVEmbedInstance {
 
     activeConfig = merged
     expectedOrigin = new URL(nextUrl).origin
-    listeners = mergeEvents(listeners, nextConfig.events)
+    listeners.configure(nextConfig.events)
     if (currentUrl !== nextUrl) {
       // A reload creates a new document that has not handshaken yet.
       ready = false
@@ -371,13 +404,11 @@ export function renderEmbed(config: CVEmbedConfig): CVEmbedInstance {
   }
 
   const on = <K extends keyof CVEmbedEvents>(eventName: K, handler: NonNullable<CVEmbedEvents[K]>) => {
-    listeners[eventName] = handler as CVEmbedEvents[K]
+    listeners.add(eventName, handler)
   }
 
   const off = <K extends keyof CVEmbedEvents>(eventName: K, handler?: NonNullable<CVEmbedEvents[K]>) => {
-    if (!handler || listeners[eventName] === handler) {
-      listeners[eventName] = undefined
-    }
+    listeners.remove(eventName, handler)
   }
 
   const instance: CVEmbedInstance = {

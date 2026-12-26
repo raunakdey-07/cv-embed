@@ -2,7 +2,6 @@ import type { Resume } from '../types/resume'
 import { normalizeResume } from './utils'
 
 const DRAFT_KEY = 'cvembed:draft'
-const ACTIVE_EMBED_KEY = 'cvembed:activeEmbedId'
 const PREVIOUS_KEY = 'cvembed:draft:previous'
 const QUARANTINE_KEY = 'cvembed:draft:unreadable'
 
@@ -133,17 +132,26 @@ export function onDraftSavedElsewhere(callback: (resume: Resume) => void): () =>
   return () => window.removeEventListener('storage', handler)
 }
 
-export function saveEmbedResume(resumeId: string, resume: Resume): boolean {
-  const serialized = JSON.stringify(resume)
-  if (!writeRaw(window.localStorage, `cvembed:resume:${resumeId}`, serialized)) return false
-  writeRaw(window.localStorage, ACTIVE_EMBED_KEY, resumeId)
-  return true
+/** Every copy that could not be read, oldest first. */
+function unreadableKeys(): string[] {
+  const keys = Array.from({ length: window.localStorage.length }, (_, index) => window.localStorage.key(index) ?? '')
+  return keys.filter((key) => key === QUARANTINE_KEY || key.startsWith(`${QUARANTINE_KEY}:`)).sort()
 }
 
-export function loadEmbedResume(resumeId: string): Resume | null {
-  return parseResume(readRaw(window.localStorage, `cvembed:resume:${resumeId}`))
+/** The data that could not be read, as it was saved, for the person to keep as a file. */
+export function readUnreadableDrafts(): string[] {
+  return unreadableKeys().map((key) => readRaw(window.localStorage, key) ?? '').filter(Boolean)
 }
 
-export function loadActiveEmbedId(): string | null {
-  return readRaw(window.localStorage, ACTIVE_EMBED_KEY)
+export function discardUnreadableDrafts(): void {
+  for (const key of unreadableKeys()) removeRaw(window.localStorage, key)
+}
+
+/** The CV that a link or an import replaced, until someone lets it go. */
+export function loadBackup(): Resume | null {
+  return parseResume(readRaw(window.localStorage, PREVIOUS_KEY))
+}
+
+export function discardBackup(): void {
+  removeRaw(window.localStorage, PREVIOUS_KEY)
 }

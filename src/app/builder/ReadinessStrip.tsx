@@ -1,14 +1,14 @@
 import { IconAlertTriangle, IconCheck } from '../../components/ui/Icons'
 import { describeIssue } from '../../lib/issueText'
-import type { BuilderSectionId } from '../../lib/nextAction'
 import type { Readiness } from '../../lib/readiness'
-import type { ValidationResult } from '../../types/resume'
-import { SECTION_LABELS } from './sections'
+import type { ValidationIssue, ValidationResult } from '../../types/resume'
+import { SECTION_LABELS, type SectionId } from './sections'
 
 interface ReadinessStripProps {
   readiness: Readiness
   validation: ValidationResult
-  nextSection: BuilderSectionId | null
+  nextIssue: ValidationIssue | undefined
+  nextSection: SectionId | null
   isEmpty: boolean
   onFixNext: () => void
 }
@@ -18,11 +18,10 @@ function count(total: number, word: string): string {
 }
 
 /** How complete the CV is, and one button that goes to the next thing to fix. */
-export function ReadinessStrip({ readiness, validation, nextSection, isEmpty, onFixNext }: ReadinessStripProps) {
+export function ReadinessStrip({ readiness, validation, nextIssue, nextSection, isEmpty, onFixNext }: ReadinessStripProps) {
   const { errors, warnings } = validation
-  const firstIssue = errors[0] ?? warnings[0]
-  const next = firstIssue
-    ? describeIssue(firstIssue)
+  const next = nextIssue
+    ? describeIssue(nextIssue.message)
     : nextSection ? `Fill in ${SECTION_LABELS[nextSection]}` : null
   const totals = [
     errors.length > 0 ? count(errors.length, 'error') : '',
