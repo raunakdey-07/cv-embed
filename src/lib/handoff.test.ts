@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { resolveBuilderHandoff } from './handoff'
-import { MAX_PORTABLE_PAYLOAD_CHARS } from './utils'
+import { decodeResumeFromUrl, getResumeDataFromUrl, MAX_PORTABLE_PAYLOAD_CHARS } from './utils'
 import type { Resume } from '../types/resume'
 
 const origin = 'https://example.test'
@@ -63,13 +63,25 @@ describe('resolveBuilderHandoff', () => {
 
   it('still hands off a document just under the limit', () => {
     // Guards the boundary: the refusal has to be a real limit, not a low one.
-    const summary = 'x'.repeat(MAX_PORTABLE_PAYLOAD_CHARS - 5_000)
+    // The limit applies to the encoded link, four characters for every three.
+    const summary = 'x'.repeat(MAX_PORTABLE_PAYLOAD_CHARS * 0.75 - 5_000)
     const handoff = resolveBuilderHandoff(resumeWith({
       basics: { ...resumeWith().basics, summary },
     }), origin)
 
     expect(handoff.tooLarge).toBe(false)
-    expect(handoff.url).toContain('#data=')
+    // A link that can be made has to be one that can be opened.
+    const data = getResumeDataFromUrl(new URL(handoff.url ?? ''))
+    expect(decodeResumeFromUrl(data ?? '')?.basics.summary).toBe(summary)
+  })
+
+  it('refuses a document whose encoded link would be too long to open', () => {
+    const summary = 'x'.repeat(MAX_PORTABLE_PAYLOAD_CHARS * 0.8)
+    const handoff = resolveBuilderHandoff(resumeWith({
+      basics: { ...resumeWith().basics, summary },
+    }), origin)
+
+    expect(handoff.tooLarge).toBe(true)
   })
 
   it('falls back to the builder when there is no document to hand off', () => {

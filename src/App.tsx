@@ -1,6 +1,7 @@
 import { Suspense, lazy } from 'react'
 import { Link, Route, Routes, useLocation } from 'react-router-dom'
 import { BuilderPage } from './app/builder/BuilderPage'
+import { ErrorBoundary } from './components/ui/ErrorBoundary'
 import { IconLink, IconUpload } from './components/ui/Icons'
 
 // The embed route carries the bridge protocol and its schemas. Splitting it
@@ -78,19 +79,21 @@ function App() {
           </div>
         </header>
       ) : null}
-      <Routes>
-        <Route path="/" element={<BuilderPage />} />
-        <Route path="/builder" element={<BuilderPage />} />
-        <Route
-          path="/embed/:resumeId"
-          element={
-            <Suspense fallback={<main id="main-content" className="app-main single-pane" />}>
-              <EmbedPage />
-            </Suspense>
-          }
-        />
-        <Route path="*" element={<NotFoundPage />} />
-      </Routes>
+      <ErrorBoundary>
+        <Routes>
+          <Route path="/" element={<BuilderPage />} />
+          <Route path="/builder" element={<BuilderPage />} />
+          <Route
+            path="/embed/:resumeId"
+            element={
+              <Suspense fallback={<main id="main-content" className="app-main single-pane" />}>
+                <EmbedPage />
+              </Suspense>
+            }
+          />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </ErrorBoundary>
     </div>
   )
 }

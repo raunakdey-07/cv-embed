@@ -12,6 +12,7 @@ import {
   isSectionVisible,
   sectionHasContent,
 } from '../../lib/contentChecks'
+import { formatCertification } from '../../lib/exportText'
 import { getSafeExternalUrl } from '../../lib/url'
 import { formatDateRangeByStyle, formatSingleDate } from '../../lib/utils'
 import type { Resume, ResumeSectionKey } from '../../types/resume'
@@ -125,9 +126,7 @@ export function MinimalTemplate({ resume, primaryColor, densityMode = 'comfortab
             <ul>
               {resume.certifications.filter(hasCertificationItem).map((item, index) => (
                 <li key={index}>
-                  {bulletPrefix} {item.title} - {item.issuer}{singleDate(item.date) ? ` (${singleDate(item.date)})` : ''}
-                  {item.credentialId ? ` • ID: ${item.credentialId}` : ''}
-                  {item.credentialUrl ? ` • ${item.credentialUrl}` : ''}
+                  {bulletPrefix} {formatCertification(item, singleDate(item.date))}
                 </li>
               ))}
             </ul>
