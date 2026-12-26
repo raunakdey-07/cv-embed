@@ -155,6 +155,24 @@ test('on a phone the page keeps its shape, and a double tap shows it at reading 
   expect((await sheet.boundingBox())!.width).toBeCloseTo(fitted.width, 0)
 })
 
+test('on a phone the page has its final size as soon as the zoom changes', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'phones only')
+  await page.goto(builderLink(sampleResume()))
+  await page.getByRole('button', { name: 'Preview' }).click()
+  const fitted = (await page.locator('.cv-sheet').first().boundingBox())!.width
+  await page.getByRole('button', { name: 'Read' }).click()
+  await expect(page.getByRole('button', { name: 'Read' })).toHaveAttribute('aria-pressed', 'true')
+
+  // Measured in the same task as the click, before the browser draws a frame.
+  // A size that is corrected a frame later is seen as a jump.
+  const atOnce = await page.getByRole('button', { name: 'Page', exact: true }).evaluate(async (button) => {
+    (button as HTMLButtonElement).click()
+    await Promise.resolve()
+    return document.querySelector('.cv-sheet')!.getBoundingClientRect().width
+  })
+  expect(atOnce).toBeCloseTo(fitted, 0)
+})
+
 test('on a phone the format can be changed with the page in view', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'phones only')
   await page.goto(builderLink(sampleResume()))

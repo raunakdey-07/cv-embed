@@ -61,6 +61,21 @@ test('embed panel: one snippet at a time, copied whole, and the live preview wor
   await expect(dialog.locator('input[name="embed-height"]')).toHaveValue('600')
 })
 
+test('no field changes its height while the dialog is open', async ({ page }) => {
+  await page.goto(builderLink(sampleResume()))
+  await page.locator('select[name="link-0-label"]').waitFor()
+  const heights = () => page.evaluate(() => [...document.querySelectorAll('.left-pane :is(input:not([type="checkbox"]), select, textarea)')]
+    .map((field) => (field as HTMLElement).offsetHeight))
+  const before = await heights()
+  await page.locator('.header-embed-btn').click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  expect(await heights()).toEqual(before)
+
+  // Fields next to each other line up.
+  const height = (name: string) => page.locator(`[name="${name}"]`).evaluate((field) => (field as HTMLElement).offsetHeight)
+  expect(await height('link-0-label')).toBe(await height('link-0-url'))
+})
+
 test('embed dialog fits the screen, and closing it returns to the same place', async ({ page, isMobile }) => {
   await page.setViewportSize(isMobile ? { width: 390, height: 844 } : { width: 1440, height: 900 })
   await page.goto(builderLink(sampleResume()))

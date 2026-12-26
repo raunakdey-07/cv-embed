@@ -75,9 +75,8 @@ export function CvPage({ resume, zoom, onPageCount }: CvPageProps) {
     return () => observer.disconnect()
   }, [])
 
-  // The zoomed desk has different margins and scrollbars. Measure it again in
-  // the same commit as the zoom change, before ResizeObserver reports the new
-  // width a frame later.
+  // The zoomed desk is wider than the fitted one. ResizeObserver reports that a
+  // frame later, and until then the page would be shown at the wrong size.
   useLayoutEffect(() => {
     const frame = frameRef.current
     if (frame) setFrameWidth(frame.clientWidth)
