@@ -3,6 +3,14 @@
 Versions are the SDK version, `CVEmbed.version`. The wire protocol has its own
 number; see [`docs/RELEASING.md`](docs/RELEASING.md).
 
+## Unreleased
+
+### Fixed
+
+- In some formats, the preview broke a page at a different line than the PDF, and
+  after a page break it sat up to 5 points too high. Now every line is in the same
+  place in both.
+
 ## 2.3.0 (2026-12-27)
 
 ### Fixed
