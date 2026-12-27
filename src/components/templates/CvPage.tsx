@@ -24,8 +24,11 @@ function findPieces(entry: HTMLElement): Array<Omit<PaperBlock, 'gap'>> {
   const bullets = [...entry.querySelectorAll('li')]
   // Without the bullet sign and its space.
   if (!mayContinueOnNextPage(bullets.map((bullet) => bullet.innerText.slice(2)))) return [{ element: entry, last: entry }]
-  const [first, ...others] = bullets
-  return [{ element: entry, last: first }, ...others.map((element) => ({ element, last: element }))]
+  // The last piece includes the space below the entry, which has to fit as well.
+  return bullets.map((bullet, index) => ({
+    element: index === 0 ? entry : bullet,
+    last: index === bullets.length - 1 ? entry : bullet,
+  }))
 }
 
 /** What the PDF never cuts in half, in reading order. */

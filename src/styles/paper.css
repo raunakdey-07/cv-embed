@@ -240,9 +240,11 @@
 
   & :is(h1, h2, p, ul, li, section, div) { margin: 0; padding: 0; }
 
-  /* Specific enough to win over the looser styles that embeds use. */
+  /* The space below the name, an entry or a line of skills is padding, not a margin. Two
+     margins that meet become one in a browser, while in the PDF they add up.
+     Specific enough to win over the looser styles that embeds use. */
   &.resume-template.resume-template {
-    & h1 { position: relative; top: calc(2 * var(--pt)); padding-top: calc(2 * var(--pt)); margin-bottom: var(--nameGap); font-size: var(--nameSize); letter-spacing: normal; }
+    & h1 { position: relative; top: calc(4 * var(--pt)); padding-bottom: var(--nameGap); font-size: var(--nameSize); letter-spacing: normal; }
     & .resume-header :is(p, .link-row) { margin-top: var(--headerGap); }
     & .link-row { gap: var(--linkGap); }
 
@@ -250,12 +252,12 @@
     & h2 { margin-bottom: var(--headingGap); padding-bottom: 0; font-size: var(--headingSize); letter-spacing: normal; }
     &.heading-rule h2 { padding-bottom: var(--headingPadding); border-bottom: var(--pt) solid #dfe4ea; }
 
-    & .resume-item { margin-bottom: var(--itemGap); }
+    & .resume-item { padding-bottom: var(--itemGap); }
     & .resume-row { flex-wrap: nowrap; column-gap: var(--rowGap); }
     & .resume-row > :first-child { flex: 0 1 auto; }
     & li { margin-left: var(--bulletIndent); }
     & .resume-skill-grid { display: block; }
-    & .resume-skill-grid p { margin-bottom: var(--textGap); }
+    & .resume-skill-grid p { padding-bottom: var(--textGap); }
 
     & .resume-compact-header { display: block; padding: 0; border: 0; }
     & .resume-compact-header-main { display: block; }

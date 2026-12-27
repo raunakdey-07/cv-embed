@@ -20,7 +20,7 @@ export function DocumentOptionsSection({ options, template, onTemplateChange, on
             <option value="minimal">Minimal: single column</option>
             <option value="compact">Compact: two columns</option>
           </select>
-          {template === 'compact' ? <span className="field-hint">Word files stay in one column.</span> : null}
+          {template === 'compact' ? <span className="field-hint">Some resume scanners mix up two columns. Minimal is safer for job portals. Word files stay in one column.</span> : null}
         </label>
         <label>Header Alignment
           <select value={options.headerAlignment} onChange={(e) => update('headerAlignment', e.target.value as DocumentOptions['headerAlignment'])}>

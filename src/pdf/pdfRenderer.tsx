@@ -219,7 +219,7 @@ function ResumePdfDocument({ resume, breakLines }: { resume: Resume; breakLines:
   const [wide, narrow] = columnWidths(PAGE_WIDTH_PT - 2 * metrics.pagePadding, metrics.columnGap)
 
   return (
-    <Document title={documentTitle(resume)} author={resume.basics.name} creator="CV-Embed" producer="CV-Embed">
+    <Document title={documentTitle(resume)} author={resume.basics.name} creator="CV-Embed" producer="CV-Embed" language="en">
       <Page size="A4" style={styles.page}>
         <View style={styles.header}>
           {resume.basics.name ? <Text style={styles.name}>{breakLines(resume.basics.name, { size: metrics.nameSize, bold: true })}</Text> : null}

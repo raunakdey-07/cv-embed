@@ -72,8 +72,9 @@ test('empty parts leave no placeholder words on the CV', async ({ page }) => {
   resume.projects[0].title = ''
   await page.goto(embedLink(resume))
   const paper = page.locator('.resume-template')
-  await expect(paper).toContainText('Acme Analytics Pvt Ltd')
-  await expect(paper).not.toContainText(/Institution|Role|, Acme/)
+  await expect(paper).toContainText(resume.experience[0].company)
+  await expect(paper).not.toContainText(/Institution|Role/)
+  await expect(paper).not.toContainText(`, ${resume.experience[0].company}`)
   await expect(paper.locator('strong', { hasText: /^Project$/ })).toHaveCount(0)
 })
 
@@ -81,14 +82,16 @@ for (const path of ['builder', 'embed'] as const) {
   test(`printing the ${path} prints the CV and nothing else`, async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'only Chromium can print from a test')
     const resume = sampleResume()
+    // This project is CV-Embed itself, and its name below should only match the interface.
+    resume.projects = resume.projects.filter(({ title }) => title !== 'CV-Embed')
     await page.goto(path === 'builder' ? builderLink(resume) : embedLink(resume))
-    await page.locator('body').getByText('Aarav Sharma').or(page.locator('input[name="name"]')).first().waitFor()
+    await page.locator('body').getByText(resume.basics.name).or(page.locator('input[name="name"]')).first().waitFor()
 
     // The state the browser captures: print styles on, after beforeprint.
     await page.emulateMedia({ media: 'print' })
     await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')))
     const visible = await page.locator('body').innerText()
-    expect(visible.trim().startsWith('Aarav Sharma')).toBe(true)
+    expect(visible.trim().startsWith(resume.basics.name)).toBe(true)
     expect(visible).not.toMatch(/Resume Readiness|CV-Embed|Import|Preview|Open in Builder/i)
     expect((await page.pdf({ format: 'A4' })).length).toBeGreaterThan(5_000)
 

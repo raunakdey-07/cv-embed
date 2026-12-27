@@ -10,7 +10,7 @@ function fullResume(options: Partial<DocumentOptions> = {}, template: Resume['me
   for (const id of Object.keys(showSections) as Array<keyof typeof showSections>) showSections[id] = true
 
   resume.basics.summary = 'Cross-functional, detail-oriented engineer; built real-time, low-latency, fault-tolerant data-processing pipelines for client-facing and back-office teams.\nSecond line, typed on purpose.   Three spaces before this.'
-  resume.basics.links.push({ label: 'Portfolio', url: 'https://aarav.example.com/portfolio' })
+  resume.basics.links.push({ label: 'Portfolio', url: 'https://portfolio.example.com/raunak-dey' })
   const [job] = resume.experience
   resume.experience = ['', ' Europe', ' Labs'].map((suffix) => ({
     ...job,
@@ -67,16 +67,21 @@ const readPreview = (page: Page) => page.evaluate(async ({ width, height }) => {
   // Two sheets are 18 points apart.
   const pitch = height + 18
   const glyphs: Array<{ page: number; x: number; y: number; text: string }> = []
+  const canvas = document.createElement('canvas').getContext('2d')!
   const walker = document.createTreeWalker(paper, NodeFilter.SHOW_TEXT)
   while (walker.nextNode()) {
     const node = walker.currentNode as Text
+    const { fontWeight, fontSize, fontFamily } = getComputedStyle(node.parentElement!)
+    canvas.font = `${fontWeight} ${fontSize} ${fontFamily}`
+    const { fontBoundingBoxAscent: above, fontBoundingBoxDescent: below } = canvas.measureText('x')
     for (const { index, 0: text } of node.data.matchAll(/\S/g)) {
       const range = document.createRange()
       range.setStart(node, index)
       range.setEnd(node, index + 1)
       // Safari also reports where the character before it ended, without a width.
       const box = [...range.getClientRects()].filter((rect) => rect.width > 0).at(-1)!
-      const y = ((box.top + box.bottom) / 2 - origin.top) / scale
+      // The foot of the letter, which is also what the PDF reports.
+      const y = (box.top + box.height * above / (above + below) - origin.top) / scale
       const sheet = Math.floor(y / pitch)
       glyphs.push({ page: sheet, x: (box.left - origin.left) / scale, y: y - sheet * pitch, text })
     }
@@ -107,6 +112,9 @@ const cases: Record<string, Resume> = {
   'large and relaxed': fullResume({ fontFamily: 'instrumentserif', fontSize: 'large', density: 'relaxed', lineHeight: 'relaxed', sectionHeadingStyle: 'bold', headerAlignment: 'left' }),
   'monospace, minimal headings': fullResume({ fontFamily: 'spacegrotesk', sectionHeadingStyle: 'minimal' }),
   'two columns': fullResume({}, 'compact'),
+  // In these two, an entry changes page as soon as the top of the CV is 1 or 2 points off.
+  'small type, relaxed spacing': fullResume({ fontFamily: 'helvetica', fontSize: 'small', density: 'relaxed' }),
+  'large type, relaxed lines': fullResume({ fontFamily: 'helvetica', fontSize: 'large', lineHeight: 'relaxed', sectionHeadingStyle: 'bold' }),
   'one entry over several pages': longEntry,
 }
 
@@ -131,10 +139,10 @@ for (const [name, resume] of Object.entries(cases)) {
     const pdf = arrange(await readPdf(await exportFile(page, 'PDF')))
 
     expect(preview.map(({ page: sheet, text }) => `${sheet + 1}: ${text}`)).toEqual(pdf.map(({ page: sheet, text }) => `${sheet + 1}: ${text}`))
-    // The PDF reports the foot of each letter and the browser the middle of the
-    // line, a few points apart. More would mean that the spacing has drifted.
+    // Browsers and PDFs place letters a little differently inside a line, and more so
+    // in the large name. Beyond that, the spacing or a page break has drifted.
     const offsets = pdf.map((line, index) => line.y - preview[index].y)
-    expect(Math.max(...offsets) - Math.min(...offsets)).toBeLessThan(6)
+    expect(Math.max(...offsets) - Math.min(...offsets)).toBeLessThan(3)
     const pages = pdf.at(-1)!.page + 1
     await expect(page.locator('.page-indicator')).toHaveText(pages === 1 ? '1 page, A4' : `${pages} pages, A4`)
   })

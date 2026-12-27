@@ -2,24 +2,6 @@ const field = (id) => document.getElementById(id)
 const settings = field('settings')
 const eventLog = field('eventLog')
 
-const sampleResume = {
-  basics: {
-    name: 'Alex Johnson',
-    headline: 'Software Engineer',
-    email: 'alex@example.com',
-    location: 'Bengaluru, India',
-    summary: 'Builds reliable web interfaces and the tools behind them.',
-    links: [{ label: 'GitHub', url: 'https://github.com/example' }],
-  },
-  education: [{ institution: 'Example University', degree: 'B.Tech', field: 'Computer Science', cgpa: '8.7', startDate: '2020', endDate: '2024' }],
-  experience: [{
-    company: 'Example Labs', role: 'Engineering Intern', location: 'Remote', startDate: '2023-05', endDate: '2023-08',
-    bullets: ['Built the dashboards that three teams use every day', 'Cut bug triage time by 25%'],
-  }],
-  projects: [{ title: 'Ledger Lens', projectLink: 'https://example.com', techStack: ['React', 'TypeScript'], startDate: '2023', endDate: '2024', bullets: ['Reads annual reports and flags unusual ratios'] }],
-  skills: { languages: ['TypeScript', 'Python'], frameworks: ['React'], tools: ['Git', 'Vite'] },
-}
-
 let embed = null
 
 function setStatus(text) {
@@ -68,7 +50,7 @@ function apply() {
   }
 }
 
-field('resumeJson').value = JSON.stringify(sampleResume, null, 2)
+field('resumeJson').value = await fetch('/demo-resume.json').then((response) => response.text())
 settings.addEventListener('submit', (event) => {
   event.preventDefault()
   apply()
