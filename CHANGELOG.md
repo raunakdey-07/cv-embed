@@ -3,7 +3,7 @@
 Versions are the SDK version, `CVEmbed.version`. The wire protocol has its own
 number; see [`docs/RELEASING.md`](docs/RELEASING.md).
 
-## Unreleased (2.3.0)
+## 2.3.0 (2026-12-27)
 
 ### Fixed
 
