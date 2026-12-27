@@ -10,6 +10,8 @@ number; see [`docs/RELEASING.md`](docs/RELEASING.md).
 - In some formats, the preview broke a page at a different line than the PDF, and
   after a page break it sat up to 5 points too high. Now every line is in the same
   place in both.
+- The PDF states its language, and the format panel says that some resume scanners
+  mix up the two columns of Compact.
 
 ## 2.3.0 (2026-12-27)
 
