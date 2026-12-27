@@ -30,7 +30,7 @@ export class ErrorBoundary extends Component<Props, State> {
     return (
       <main id="main-content" className="app-main single-pane">
         <section className="panel" role="alert">
-          <h2>This page could not be shown</h2>
+          <h1>This page could not be shown</h1>
           <p>Reloading usually fixes it. A CV saved in this browser is still there.</p>
           <button type="button" className="link-button" onClick={() => window.location.reload()}>Reload</button>
         </section>

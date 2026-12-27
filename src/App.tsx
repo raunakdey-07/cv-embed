@@ -15,7 +15,7 @@ function NotFoundPage() {
       <AppHeader />
       <main id="main-content" className="app-main single-pane">
         <section className="panel">
-          <h2>Page not found</h2>
+          <h1>Page not found</h1>
           <p>Check the address or return to the CV builder.</p>
           <Link className="link-button" to="/">Open CV Builder</Link>
         </section>

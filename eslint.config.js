@@ -34,6 +34,13 @@ export default defineConfig([
     },
   },
   {
+    // The scripts of the two example pages. sdk.js is generated.
+    files: ['public/*.js'],
+    ignores: ['public/sdk.js'],
+    extends: [js.configs.recommended],
+    languageOptions: { ecmaVersion: 2022, sourceType: 'script', globals: { ...globals.browser, CVEmbed: 'readonly' } },
+  },
+  {
     files: ['src/pdf/pdfRenderer.tsx'],
     rules: {
       'react-refresh/only-export-components': 'off',

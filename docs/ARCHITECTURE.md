@@ -78,21 +78,48 @@ it loses a public function, or if it grows past 12 kB gzipped.
 
 ### The PDF library loads on demand
 
-It is over 1.5 MB, more than everything else combined. The build fails if the
+It is over 1.2 MB, more than everything else combined. The build fails if the
 first page imports it. Measurements are in [`PERFORMANCE.md`](PERFORMANCE.md).
 
-### Preview and files are drawn separately
+### The preview is the page, not a picture of it
 
-HTML, PDF and Word share the data rules but not the drawing code. A PDF printed
-from HTML would need a server or the browser's print dialog, and applicant
-tracking systems read simple one-column files more reliably. The cost is that a
-visual option has to be built up to three times, and some still differ.
+The preview, the PDF and the Word file are drawn by three renderers. Export has to
+work without a server, and a PDF must hold real text that applicant tracking
+systems can read, so a screenshot of the preview is no option.
+
+Three things keep the preview and the PDF the same:
+
+- `pageMetrics.ts` holds every size on the page. Both renderers read it.
+- `CvPage.tsx` lays the CV out on A4 sheets, ten times larger than life, and then
+  scales the result. A narrow screen makes the page smaller, and never wraps it
+  differently. At that size, rounding to whole pixels does not matter. At the size
+  of the screen, Safari lost two lines on a full page.
+- `pageLines.ts` asks the browser where its lines end, and gives the PDF those
+  line breaks. The PDF engine would choose others, and it hyphenates words.
+
+`page-preview.spec.ts` exports PDFs and compares every line and page break with the
+preview, on a desktop and on a phone. Word decides its own lines and pages, so
+`cv-output.spec.ts` checks what a Word file says and not where it says it.
+
+### Problems are data, not sentences
+
+`validateResume` returns each problem with its section and a stable code. The
+builder jumps to the field, and hosts receive the same list. Both used to search
+the message text for a section name, and they disagreed.
+
+### The site asks nobody else for anything
+
+Fonts are served with the app. That keeps a reader's address from a font host,
+lets the PDF use the same font as the screen, and allows a content security
+policy with no outside sources and no inline code.
 
 ## Where the tests are
 
 - **Unit tests** sit next to the rules they cover, with a coverage floor.
 - **Browser tests** in `tests/e2e` cover screens, storage, frames and downloads.
   CI runs them against the built files in Chromium, a phone-sized Chromium and
-  Firefox.
+  Firefox, with the headers of the live site.
+- **Accessibility scans** (axe, WCAG 2.2 AA) run on every screen. What a scan
+  cannot judge is in [`MANUAL_CHECKS.md`](MANUAL_CHECKS.md).
 - `tests/e2e/sdk-contract.spec.ts` drives the committed `sdk.js` against the real
   embed page, including forged and malformed messages.

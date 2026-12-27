@@ -29,6 +29,9 @@ control of the person who wrote it:
   [What the bridge actually checks](docs/SDK_PROTOCOL.md#what-the-bridge-actually-checks),
   including the limits.
 - The builder cannot be framed by other sites. Only `/embed/` pages can.
+- A content security policy allows scripts, styles and fonts from this site only,
+  with nothing inline. The browser tests run under it.
+- The site loads nothing from other companies. Its fonts are its own files.
 
 A page that embeds a CV can read that CV. That is by design: the host supplied
 it, or was given the link.

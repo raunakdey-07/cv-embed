@@ -1,4 +1,5 @@
-import { z } from 'zod'
+// The small build of zod. The full one adds about 16 kB to the first visit.
+import * as z from 'zod/mini'
 
 const sectionKeySchema = z.enum([
   'summary',
