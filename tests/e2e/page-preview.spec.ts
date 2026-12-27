@@ -55,8 +55,13 @@ function toLines(glyphs: Glyphs[], columnStart: number) {
 
 const PAGE = { width: 595.28, height: 841.89 }
 
-const readPreview = (page: Page) => page.evaluate(({ width, height }) => {
+const readPreview = (page: Page) => page.evaluate(async ({ width, height }) => {
   const paper = document.querySelector('.cv-paper')!
+  // On a phone the page slides in, and Safari keeps moving it while this function
+  // runs. The letters read last would then be lower than the first ones.
+  await Promise.all(document.getAnimations()
+    .filter(({ effect }) => (effect as KeyframeEffect).target?.contains(paper))
+    .map((animation) => animation.finished))
   const origin = paper.getBoundingClientRect()
   const scale = origin.width / width
   // Two sheets are 18 points apart.

@@ -30,6 +30,13 @@ export default defineConfig({
       name: 'firefox',
       use: { ...devices['Desktop Firefox'] },
     },
+    // Safari's engine lays out text in its own way, and every browser on an
+    // iPhone uses it. These are the files where that can show.
+    {
+      name: 'mobile-webkit',
+      testMatch: ['page-preview.spec.ts', 'layout.spec.ts', 'forms.spec.ts'],
+      use: { ...devices['iPhone 15'] },
+    },
   ],
   webServer: {
     command: `npm run ${testBuild ? 'preview' : 'dev'} -- --host 127.0.0.1 --port ${port} --strictPort`,

@@ -8,8 +8,12 @@ Node 26 (`.nvmrc`). CI uses the same version, and so does Vercel, through
 ```bash
 npm ci
 npm run dev
-npx playwright install chromium firefox   # once, for the browser tests
+npx playwright install chromium firefox webkit   # once, for the browser tests
 ```
+
+Playwright's WebKit does not start on every Linux, Fedora for example. There, name the
+others: `npm run test:e2e -- --project=desktop-chromium --project=mobile-chromium
+--project=firefox`. CI runs all four.
 
 Start with [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). It explains how the
 pieces fit and why they are the way they are.
