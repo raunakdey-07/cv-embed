@@ -482,10 +482,8 @@
   .page-indicator { flex: 1; font-size: 13px; }
   .preview-format { width: 40px; height: 40px; background: var(--surface-2); }
 
-  /* Without this, a double tap waits to see whether the browser should zoom.
-     A stable gutter keeps the fitted page width unchanged when the zoomed desk
-     adds or removes a scrollbar. */
-  .resume-preview-canvas { touch-action: manipulation; scrollbar-gutter: stable; }
+  /* Without this, a double tap waits to see whether the browser should zoom. */
+  .resume-preview-canvas { touch-action: manipulation; }
 
   .resume-preview-canvas.is-zoomed {
     margin: 0 -8px;
