@@ -3,7 +3,7 @@ import type { CVEmbedConfig, CVEmbedInstance } from '../../sdk/renderer'
 
 /**
  * Host-perspective contract coverage. Every test drives the real
- * `public/sdk.js` artifact against the real embed route, so the bridge,
+ * `sdk.js` artifact against the real embed route, so the bridge,
  * the schemas, and both ends of the protocol are the production code.
  */
 

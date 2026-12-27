@@ -165,15 +165,6 @@ export function parseCommaList(value: string): string[] {
     .filter(Boolean)
 }
 
-export function toCommaList(items: string[]): string {
-  return items.join(', ')
-}
-
-export function createResumeId(): string {
-  const seed = crypto.getRandomValues(new Uint32Array(2))
-  return `${seed[0].toString(36)}${seed[1].toString(36)}`.slice(0, 12)
-}
-
 export type DateStyle = 'range' | 'compact' | 'short' | 'numeric' | 'iso'
 
 function formatDateToken(value: string, style: DateStyle = 'range'): string {

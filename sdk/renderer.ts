@@ -423,6 +423,3 @@ export function renderEmbed(config: CVEmbedConfig): CVEmbedInstance {
   activeInstances.set(target, instance)
   return instance
 }
-
-export { EMBED_EVENTS, HOST_COMMANDS, PROTOCOL_VERSION, SDK_VERSION } from './protocol'
-export type { EmbedEventName, HostCommandName } from './protocol'

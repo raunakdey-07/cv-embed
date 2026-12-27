@@ -156,5 +156,3 @@ export const resumeSchema = z.object({
   volunteering: z.array(volunteeringSchema),
   publications: z.array(publicationSchema),
 })
-
-export type ResumeSchema = z.infer<typeof resumeSchema>

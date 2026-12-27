@@ -36,7 +36,7 @@ React 19, TypeScript, Vite and zod. Deployed as static files.
 
 ## Run it
 
-Needs Node 22.18 or newer.
+Needs Node 26.
 
 ```bash
 git clone https://github.com/raunakdey-07/cv-embed.git
@@ -51,7 +51,6 @@ npm run dev
 | `npm run build` | Type-checks, builds, then checks the shipped files |
 | `npm run test:coverage` | Unit tests, with a coverage floor |
 | `npm run test:e2e` | Browser tests: Chromium, phone-sized Chromium, Firefox. Put `E2E_TARGET=build` before it to test the last build |
-| `npm run build:sdk` | Rebuilds `public/sdk.js` after a change in `sdk/` |
 | `npm run measure` | Measures a running preview, for `docs/PERFORMANCE.md` |
 
 ## Embed a CV

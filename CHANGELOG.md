@@ -73,6 +73,7 @@ number; see [`docs/RELEASING.md`](docs/RELEASING.md).
 - One readiness score instead of two, with the next step in words.
 - PDFs use the font you picked, instead of swapping it for Helvetica.
 - An embed is just the paper, with no dark frame around it.
+- `sdk.js` is built with the site and no longer committed. Building needs Node 26.
 - Fonts come from this site. No visit is reported to a font host.
 - Exported files carry the person's name as author and title.
 - Other sites can no longer put the builder in a frame. Embeds are unaffected.

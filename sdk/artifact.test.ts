@@ -1,20 +1,20 @@
-import { readFile } from 'node:fs/promises'
 import { describe, expect, it } from 'vitest'
 import { assertPublicSurface } from '../scripts/assert-sdk-surface.ts'
+import { buildSdk } from '../scripts/sdk-plugin.ts'
 import { PROTOCOL_VERSION, SDK_VERSION } from './protocol'
 
 /**
  * Guards the shipped-artifact check itself.
  *
- * A build gate that cannot fail is not a gate. The committed bundle proves the
+ * A build gate that cannot fail is not a gate. The real bundle proves the
  * check does not fire on good output; the synthetic bundles prove it fires on
  * every way this build can silently break a host. They are written by hand
- * rather than mutated from `public/sdk.js` because the minifier renames locals
+ * rather than mutated from the real one because the minifier renames locals
  * on every rebuild, so a test coupled to those names would fail for reasons
  * that have nothing to do with the check.
  */
 
-const artifact = await readFile(new URL('../public/sdk.js', import.meta.url), 'utf8')
+const artifact = await buildSdk()
 
 /** A minimal bundle that satisfies everything the check looks at. */
 function bundle(overrides: { version?: string; protocolVersion?: string; render?: string; footer?: string } = {}) {
@@ -28,7 +28,7 @@ function bundle(overrides: { version?: string; protocolVersion?: string; render?
 }
 
 describe('shipped SDK artifact', () => {
-  it('passes for the committed public/sdk.js', () => {
+  it('passes for the bundle that ships', () => {
     expect(() => assertPublicSurface(artifact)).not.toThrow()
   })
 

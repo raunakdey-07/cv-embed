@@ -22,14 +22,14 @@ to have a before and after rather than a claim that something is "fast".
 | `EmbedPage` | 9.08 kB | 3.62 kB | `/embed/:id` only |
 | `docxRenderer` | 238.75 kB | 71.15 kB | DOCX export only |
 | `pdfRenderer` | 1,271.35 kB | 469.06 kB | PDF export only |
-| `public/sdk.js` | | 9.63 kB | host pages that embed |
+| `sdk.js` | | 9.63 kB | host pages that embed |
 
 Each font file is 10 to 23 kB, and the browser asks only for the ones a page uses.
 
 The resume schema uses `zod/mini`, in the app and in the SDK. Its checks are
 functions that the bundler can drop. That took about 16 kB off the first visit,
-and took `sdk.js` from 28.63 kB to under 10 kB. `npm run check:sdk` fails above
-12 kB, or when the committed file stops matching a fresh build of `sdk/`.
+and took `sdk.js` from 28.63 kB to under 10 kB. The build fails above
+12 kB.
 
 ## Latency
 

@@ -70,11 +70,13 @@ that this project has no reason to carry. The full contract is in
 The SDK holds commands until the frame has sent its first event, because
 browsers drop messages to a page that is not listening yet.
 
-### The built SDK is committed
+### The SDK is built with the site
 
-`public/sdk.js` is generated, but hosts load it by URL, so changes to it should
-be visible in review. `npm run build` fails if it does not match its source, if
-it loses a public function, or if it grows past 12 kB gzipped.
+`sdk.js` is made from `sdk/` during the Vite build (`scripts/sdk-plugin.ts`), and
+the dev server makes a fresh one for each request. It used to be committed, which
+meant that every update of Vite or zod failed until someone rebuilt the file by
+hand. The build fails if the script loses a public function, or grows past 12 kB
+gzipped.
 
 ### The PDF library loads on demand
 
@@ -121,5 +123,5 @@ policy with no outside sources and no inline code.
   Firefox, with the headers of the live site.
 - **Accessibility scans** (axe, WCAG 2.2 AA) run on every screen. What a scan
   cannot judge is in [`MANUAL_CHECKS.md`](MANUAL_CHECKS.md).
-- `tests/e2e/sdk-contract.spec.ts` drives the committed `sdk.js` against the real
+- `tests/e2e/sdk-contract.spec.ts` drives the built `sdk.js` against the real
   embed page, including forged and malformed messages.
