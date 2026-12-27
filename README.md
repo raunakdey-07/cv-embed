@@ -61,7 +61,7 @@ npm run dev
 <script>
   const embed = CVEmbed.render({
     target: '#resume',
-    resumeData: { basics: { name: 'Ada Lovelace', headline: 'Programmer' } },
+    resumeData: { basics: { name: 'Raunak Dey', headline: 'Data Science student' } },
     events: {
       onReady: ({ score }) => console.log('ready, score', score),
       onError: ({ code, message }) => console.warn(code, message),
@@ -87,10 +87,10 @@ const embed = CVEmbed.render({
   target: '#resume-container',        // selector or element, required
   baseUrl: 'https://your-domain.com', // origin serving /embed/:id
   resumeData: {/* a CV-Embed document */},
-  resumeId: 'ada',                    // optional name for this frame, returned in ready
+  resumeId: 'raunak',                 // optional name for this frame, returned in ready
   width: '100%',
   height: 1100,                       // starting height; autoHeight takes over
-  title: 'Resume of Ada Lovelace',    // iframe title, used by screen readers
+  title: 'Resume of Raunak Dey',      // iframe title, used by screen readers
   theme: {
     primaryColor: '#3b5bdb',
     density: 'normal',                // 'normal' | 'compact'

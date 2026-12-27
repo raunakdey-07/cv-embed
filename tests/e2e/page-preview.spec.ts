@@ -10,7 +10,7 @@ function fullResume(options: Partial<DocumentOptions> = {}, template: Resume['me
   for (const id of Object.keys(showSections) as Array<keyof typeof showSections>) showSections[id] = true
 
   resume.basics.summary = 'Cross-functional, detail-oriented engineer; built real-time, low-latency, fault-tolerant data-processing pipelines for client-facing and back-office teams.\nSecond line, typed on purpose.   Three spaces before this.'
-  resume.basics.links.push({ label: 'Portfolio', url: 'https://aarav.example.com/portfolio' })
+  resume.basics.links.push({ label: 'Portfolio', url: 'https://portfolio.example.com/raunak-dey' })
   const [job] = resume.experience
   resume.experience = ['', ' Europe', ' Labs'].map((suffix) => ({
     ...job,

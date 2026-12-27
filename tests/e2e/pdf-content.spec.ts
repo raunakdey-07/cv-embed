@@ -35,13 +35,15 @@ for (const fontFamily of FONTS) {
 
 test('the PDF carries the headings, order and details the preview shows', async ({ page, isMobile }) => {
   test.skip(isMobile, 'the file does not depend on the screen')
-  await page.goto(builderLink(sampleResume({ sectionHeadingStyle: 'bold' })))
+  const resume = sampleResume({ sectionHeadingStyle: 'bold' })
+  const { basics: { name }, experience: [job] } = resume
+  await page.goto(builderLink(resume))
   const { pages, text, info } = await readPdf(await exportFile(page, 'PDF'))
 
   expect(pages).toBe(1)
-  expect(info).toMatchObject({ Title: 'Aarav Sharma - CV', Author: 'Aarav Sharma' })
+  expect(info).toMatchObject({ Title: `${name} - CV`, Author: name })
   // Bold Titles keeps the case it has on screen.
-  const order = ['Aarav Sharma', 'Summary', 'Education', 'Experience', 'Machine Learning Engineer, Acme Analytics Pvt Ltd', 'Projects', 'Skills']
+  const order = [name, 'Summary', 'Education', 'Experience', `${job.role}, ${job.company}`, 'Projects', 'Skills']
   const positions = order.map((heading) => text.indexOf(heading))
   expect(positions.every((position) => position >= 0), text).toBe(true)
   expect(positions).toEqual([...positions].sort((a, b) => a - b))

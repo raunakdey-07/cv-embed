@@ -1,25 +1,15 @@
+import { readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
 import { encodeResumeForUrl, normalizeResume } from '../../src/lib/utils'
 import type { DocumentOptions, Resume } from '../../src/types/resume'
 
-/** A one-page CV with something in every section that is on by default. */
+/** The CV that visitors see on the example pages. */
+const demo = JSON.parse(readFileSync('public/demo-resume.json', 'utf8')) as unknown
+
+/** One page, with something in every section that is on by default. */
 export function sampleResume(options: Partial<DocumentOptions> = {}, template: Resume['meta']['template'] = 'minimal'): Resume {
-  const resume = normalizeResume({
-    basics: {
-      name: 'Aarav Sharma',
-      headline: 'Data Scientist',
-      email: 'aarav@example.com',
-      phone: '+91 98765 43210',
-      location: 'Chennai, India',
-      summary: 'Builds forecasting systems that people trust enough to act on.',
-      links: [{ label: 'GitHub', url: 'https://github.com/aarav-example' }],
-    },
-    education: [{ institution: 'Example Institute of Technology Madras', degree: 'BS', field: 'Data Science and Applications', cgpa: '8.7', startDate: '2021-09', endDate: '2025-05', location: 'Chennai' }],
-    experience: [{ company: 'Acme Analytics Pvt Ltd', role: 'Machine Learning Engineer', location: 'Bengaluru', startDate: '2025-06', endDate: '', bullets: ['Cut stockouts by 18% with a demand forecast for 2,400 products', 'Routed 40% of support tickets without a person'] }],
-    projects: [{ title: 'Ledger Lens', projectLink: 'https://example.com/ledger-lens', repoLink: 'https://github.com/aarav-example/ledger-lens', techStack: ['Python', 'React'], startDate: '2025-01', endDate: '2025-04', bullets: ['Reads annual reports and flags unusual ratios'] }],
-    skills: { languages: ['Python', 'SQL'], frameworks: ['PyTorch'], tools: ['Docker'], other: ['Forecasting'] },
-  })
+  const resume = normalizeResume(structuredClone(demo))
   resume.meta.template = template
   Object.assign(resume.meta.documentOptions, options)
   return resume

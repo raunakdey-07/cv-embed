@@ -15,7 +15,7 @@ test.describe('external host example', () => {
     // 1. Initialization and handshake.
     await expect(page.locator('#status')).toContainText('Ready', { timeout: 20_000 })
     await expect(page.frameLocator('#resume iframe').locator('.resume-template')).toBeVisible({ timeout: 20_000 })
-    await expect(page.frameLocator('#resume iframe').locator('.resume-template')).toContainText('Ada Lovelace')
+    await expect(page.frameLocator('#resume iframe').locator('.resume-template')).toContainText('Raunak Dey')
 
     // 2. Height changes reach the host and resize the frame.
     await expect.poll(async () => page.locator('#log li').filter({ hasText: 'heightChange' }).count()).toBeGreaterThan(0)
@@ -31,7 +31,7 @@ test.describe('external host example', () => {
 
     // 5. Resume replacement is accepted and re-rendered.
     await page.getByRole('button', { name: 'Replace resume' }).click()
-    await expect(page.frameLocator('#resume iframe').locator('.resume-template')).toContainText('Ada King-Noel')
+    await expect(page.frameLocator('#resume iframe').locator('.resume-template')).toContainText('Kaggle Notebooks Master')
 
     // 6. Options are applied.
     await page.getByRole('button', { name: 'Hide download' }).click()

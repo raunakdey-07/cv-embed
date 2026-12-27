@@ -90,7 +90,8 @@ test('messages show on screen wherever the form is, and move nothing', async ({ 
 })
 
 test('one solid button, one Import, one score', async ({ page, isMobile }) => {
-  await page.goto(builderLink(sampleResume()))
+  const resume = sampleResume()
+  await page.goto(builderLink(resume))
   await expect(page.getByRole('button', { name: /import/i })).toHaveCount(1)
   await expect(page.getByText(/quality/i)).toHaveCount(0)
   // Nothing is missing here, so there is no score to look at either.
@@ -99,12 +100,12 @@ test('one solid button, one Import, one score', async ({ page, isMobile }) => {
   if (isMobile) return
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Export PDF' }).click()
-  expect((await download).suggestedFilename()).toBe('Aarav Sharma.pdf')
+  expect((await download).suggestedFilename()).toBe(`${resume.basics.name}.pdf`)
   // A second press while the first file is being made does nothing.
   await expect(page.getByRole('button', { name: 'Export PDF' })).toBeEnabled()
   const again = page.waitForEvent('download')
   await page.keyboard.press('ControlOrMeta+s')
-  expect((await again).suggestedFilename()).toBe('Aarav Sharma.pdf')
+  expect((await again).suggestedFilename()).toBe(`${resume.basics.name}.pdf`)
 })
 
 test.describe('on a small phone', () => {

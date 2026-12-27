@@ -37,7 +37,7 @@ export default defineConfig([
     // The scripts of the two example pages.
     files: ['public/*.js'],
     extends: [js.configs.recommended],
-    languageOptions: { ecmaVersion: 2022, sourceType: 'script', globals: { ...globals.browser, CVEmbed: 'readonly' } },
+    languageOptions: { ecmaVersion: 2022, sourceType: 'module', globals: { ...globals.browser, CVEmbed: 'readonly' } },
   },
   {
     files: ['src/pdf/pdfRenderer.tsx'],

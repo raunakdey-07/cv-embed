@@ -79,7 +79,9 @@ test('skills are split on commas, kept on leaving the box, and never repeated', 
 })
 
 test('dates that cannot be read are pointed out next to the field, without blocking', async ({ page }) => {
-  await page.goto(builderLink(sampleResume()))
+  const resume = sampleResume()
+  resume.experience[0].endDate = ''
+  await page.goto(builderLink(resume))
   await expect(page.locator('.completion-done')).toBeVisible()
   await expect(page.locator('#experience-0-end-note')).toHaveText('Empty means Present')
 

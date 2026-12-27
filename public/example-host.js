@@ -21,43 +21,8 @@ function log(name, detail) {
   while (logEl.children.length > 40) logEl.lastElementChild.remove()
 }
 
-const resume = {
-  meta: {
-    version: '1.0',
-    template: 'minimal',
-    createdAt: '2026-01-01T00:00:00.000Z',
-    updatedAt: '2026-01-01T00:00:00.000Z',
-    documentOptions: {},
-  },
-  basics: {
-    name: 'Ada Lovelace',
-    headline: 'Principal Engineer',
-    email: 'ada@example.com',
-    phone: '+44 20 7946 0000',
-    location: 'London, UK',
-    summary: 'Builds analytical engines and the teams that run them.',
-    links: [{ label: 'GitHub', url: 'https://github.com/example' }],
-  },
-  education: [{
-    institution: 'University of London', degree: 'BSc', field: 'Mathematics',
-    cgpa: '', startDate: '1832', endDate: '1835', location: 'London',
-  }],
-  experience: [{
-    company: 'Analytical Engine Co.', role: 'Principal Engineer', location: 'London',
-    startDate: '1840-01', endDate: '1852-01',
-    bullets: [
-      'Designed the first published algorithm intended for a machine.',
-      'Reduced tabular error reporting from six weeks to one day.',
-    ],
-  }],
-  projects: [{
-    title: 'Bernoulli Numbers', projectLink: 'https://example.com/bernoulli',
-    repoLink: '', techStack: ['Analytical Engine'], startDate: '1841', endDate: '1843',
-    bullets: ['Computed a table that had resisted manual methods.'],
-  }],
-  skills: { languages: ['Mathematics'], frameworks: [], tools: ['Analytical Engine'], other: [] },
-  certifications: [], accomplishments: [], activities: [], volunteering: [], publications: [],
-}
+// Your page would load this from its own server. Only `basics.name` is needed.
+const resume = await fetch('/demo-resume.json').then((response) => response.json())
 
 if (!window.CVEmbed) {
   setStatus('The SDK did not load. Check the script tag.', 'error')
@@ -90,7 +55,7 @@ if (!window.CVEmbed) {
     // A replacement is a whole document. To "update" one field, copy the
     // object you already have, change it, and send it back.
     instance.send('setResume', {
-      resume: { ...resume, basics: { ...resume.basics, name: 'Ada King-Noel', headline: 'Mathematician' } },
+      resume: { ...resume, basics: { ...resume.basics, headline: 'Kaggle Notebooks Master' } },
     })
     log('sent', 'setResume')
   })

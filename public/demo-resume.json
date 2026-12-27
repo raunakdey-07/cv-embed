@@ -1,0 +1,68 @@
+{
+  "basics": {
+    "name": "Raunak Dey",
+    "headline": "Data Science student, IIT Madras",
+    "email": "raunakdey.07@gmail.com",
+    "summary": "Builds reliable AI systems, with a background in quantitative research.",
+    "links": [
+      { "label": "GitHub", "url": "https://github.com/raunakdey-07" },
+      { "label": "LinkedIn", "url": "https://www.linkedin.com/in/raunak-dey" }
+    ]
+  },
+  "education": [
+    {
+      "institution": "Indian Institute of Technology Madras",
+      "degree": "BS",
+      "field": "Data Science and Applications",
+      "startDate": "2022-09",
+      "endDate": "2027-08",
+      "location": "Chennai"
+    }
+  ],
+  "experience": [
+    {
+      "company": "WorldQuant",
+      "role": "Quantitative Research Consultant",
+      "location": "Remote",
+      "startDate": "2024-04",
+      "endDate": "2025-06",
+      "bullets": [
+        "Submitted 38 alphas on US and Chinese equities, from 5,720+ simulations"
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "title": "Verilore",
+      "projectLink": "https://verilore.vercel.app",
+      "repoLink": "https://github.com/raunakdey-07/verilore",
+      "techStack": ["Python", "PostgreSQL", "FastAPI"],
+      "startDate": "2026-08",
+      "endDate": "",
+      "bullets": ["An open-source memory for AI that keeps outdated and unapproved facts out"]
+    },
+    {
+      "title": "Fin-alysis",
+      "projectLink": "https://fin-alysis.vercel.app",
+      "repoLink": "https://github.com/raunakdey-07/fin-alysis",
+      "techStack": ["Next.js", "TypeScript", "PyTorch"],
+      "startDate": "2025-05",
+      "endDate": "",
+      "bullets": ["Scores 2,600+ NSE stocks against their own sectors and shows the reasoning"]
+    },
+    {
+      "title": "CV-Embed",
+      "projectLink": "https://cv-embed.vercel.app",
+      "repoLink": "https://github.com/raunakdey-07/cv-embed",
+      "techStack": ["React", "TypeScript", "Playwright"],
+      "startDate": "2026-02",
+      "endDate": "2026-12",
+      "bullets": ["This resume builder, which any site can put on its own page"]
+    }
+  ],
+  "skills": {
+    "languages": ["Python", "SQL", "TypeScript"],
+    "frameworks": ["PyTorch", "FastAPI", "React"],
+    "tools": ["PostgreSQL", "Docker"]
+  }
+}
