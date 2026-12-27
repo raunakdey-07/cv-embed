@@ -63,7 +63,7 @@ number; see [`docs/RELEASING.md`](docs/RELEASING.md).
   no handler still removes them all.
 - SDK: `resumeId` is only a name for the frame, returned in `ready`. It never
   loaded anything, although the documentation said so.
-- `sdk.js` is 9.5 kB gzipped, down from 20.4 kB.
+- `sdk.js` is 9.6 kB gzipped, down from 20.4 kB.
 - The preview, the section tabs and Export stay on screen while the form scrolls.
 - "Export PDF" is one labelled button at the top. Its arrow holds Word and JSON.
 - On phones, Edit and Preview sit at the bottom of the screen, each keeps its
