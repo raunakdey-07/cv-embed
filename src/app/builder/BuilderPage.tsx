@@ -6,8 +6,8 @@ import { IconLink, IconUpload } from '../../components/ui/Icons'
 import { SectionNav } from '../../components/ui/SectionNav'
 import { getOrderedSectionIds, isBlankResume } from '../../lib/contentChecks'
 import { fieldForIssue } from '../../lib/issueText'
-import { resolveNextActionSection } from '../../lib/nextAction'
 import { measureReadiness } from '../../lib/readiness'
+import { discardUnreadableDrafts, readUnreadableDrafts } from '../../lib/storage'
 import { MAX_PORTABLE_PAYLOAD_CHARS, normalizeResume } from '../../lib/utils'
 import { validateResume } from '../../schema/validators'
 import type { DocumentOptions, ResumeSectionKey } from '../../types/resume'
@@ -19,10 +19,10 @@ import { PreviewPane } from './PreviewPane'
 import { ReadinessStrip } from './ReadinessStrip'
 import { SaveStatus } from './SaveStatus'
 import { SectionForms } from './SectionForms'
-import { getSectionFromIssue, SECTION_NAV, type SectionId } from './sections'
+import { SECTION_NAV, type SectionId } from './sections'
 import { useActiveSection } from './useActiveSection'
 import { useDraft } from './useDraft'
-import { useExports } from './useExports'
+import { downloadText, useExports } from './useExports'
 import { useIsPrinting } from './useIsPrinting'
 import { useMediaQuery } from './useMediaQuery'
 import { useNotice } from './useNotice'
@@ -63,9 +63,10 @@ export function BuilderPage() {
 
   const validation = useMemo(() => validateResume(resume), [resume])
   const readiness = useMemo(() => measureReadiness(resume), [resume])
-  const nextIssue = validation.errors[0] ?? validation.warnings[0]
-  const nextIssueSection = nextIssue ? getSectionFromIssue(nextIssue) : null
-  const nextSection = resolveNextActionSection(readiness.firstMissingEssentialSection, nextIssueSection)
+  // What is missing altogether comes before what is wrong in the details.
+  const nextIssue = validation.issues.find((issue) => issue.section === readiness.firstMissingEssentialSection)
+    ?? (readiness.firstMissingEssentialSection ? undefined : validation.issues[0])
+  const nextSection = readiness.firstMissingEssentialSection ?? nextIssue?.section ?? null
 
   // The CV is in the page now, so it does not need to stay in the address bar.
   useEffect(() => {
@@ -77,9 +78,17 @@ export function BuilderPage() {
     if (draftStatus !== 'unreadable') return
     showNotice(
       draftPreserved
-        ? 'Your saved CV could not be read and was not overwritten. A copy of the unreadable data was kept in this browser.'
+        ? 'Your saved CV could not be read and was not overwritten. The old data is kept in this browser until you download it.'
         : 'Your saved CV could not be read. It was not overwritten.',
       'error',
+      draftPreserved ? {
+        label: 'Download the old data',
+        run: () => {
+          // As it was saved, even though this version cannot read it.
+          downloadText(readUnreadableDrafts().join('\n\n'), 'cv-embed-old-data.txt')
+          discardUnreadableDrafts()
+        },
+      } : undefined,
     )
   }, [draftStatus, draftPreserved, showNotice])
 
@@ -122,8 +131,8 @@ export function BuilderPage() {
   }, [changeView])
 
   const fixNext = useCallback(() => {
-    if (nextSection) goTo(nextSection, nextIssue && nextSection === nextIssueSection ? fieldForIssue(nextIssue) : null)
-  }, [goTo, nextIssue, nextIssueSection, nextSection])
+    if (nextSection) goTo(nextSection, nextIssue ? fieldForIssue(nextIssue.message) : null)
+  }, [goTo, nextIssue, nextSection])
 
   const importFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
@@ -214,6 +223,7 @@ export function BuilderPage() {
             <ReadinessStrip
               readiness={readiness}
               validation={validation}
+              nextIssue={nextIssue}
               nextSection={nextSection}
               isEmpty={isBlank}
               onFixNext={fixNext}

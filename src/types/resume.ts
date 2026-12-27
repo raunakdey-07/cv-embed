@@ -164,7 +164,18 @@ export interface Resume {
   publications: PublicationItem[]
 }
 
+export interface ValidationIssue {
+  severity: 'error' | 'warning'
+  section: 'basics' | ResumeSectionKey
+  /** Stable, for programs: `required`, `invalid-url`, `invalid-date` and so on. */
+  code: string
+  /** Names the place in the data. `describeIssue` turns it into words for the form. */
+  message: string
+}
+
 export interface ValidationResult {
+  /** Errors first, in the order they should be fixed. */
+  issues: ValidationIssue[]
   valid: boolean
   warnings: string[]
   errors: string[]

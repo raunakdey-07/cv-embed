@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyResume, type Resume } from '../types/resume'
+import { normalizeResume } from '../lib/utils'
 import { validateResume } from './validators'
 
 function createStudentResume(): Resume {
@@ -179,5 +180,24 @@ describe('representative quality-score behavior', () => {
     expect(result.warnings).toEqual([])
     expect(result.errors).toEqual([])
     expect(result.score).toBe(86)
+  })
+})
+
+describe('structured issues', () => {
+  it('names the section and a stable code, errors first', () => {
+    const resume = normalizeResume({
+      meta: { documentOptions: { showSections: { experience: true } } },
+      basics: { links: [{ label: 'Site', url: 'nowhere' }] },
+      experience: [{ role: 'Lead', startDate: 'last summer', bullets: ['x'.repeat(181)] }],
+    })
+    const { issues, errors, warnings } = validateResume(resume)
+    expect(issues.map(({ severity, section, code }) => `${severity} ${section} ${code}`)).toEqual([
+      'error basics required',
+      'error basics required',
+      'warning experience max-length',
+      'warning experience invalid-date',
+      'warning basics invalid-url',
+    ])
+    expect(issues.map((issue) => issue.message)).toEqual([...errors, ...warnings])
   })
 })

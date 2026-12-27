@@ -57,14 +57,14 @@ export function ResumeSection({ resume, sectionId }: SectionProps) {
   switch (sectionId) {
     case 'summary':
       return (
-        <section>
+        <section data-section={sectionId}>
           <h2>{SECTION_HEADINGS[sectionId]}</h2>
           <p>{resume.basics.summary}</p>
         </section>
       )
     case 'education':
       return (
-        <section>
+        <section data-section={sectionId}>
           <h2>{SECTION_HEADINGS[sectionId]}</h2>
           {resume.education.filter(hasEducationItem).map((item, index) => (
             <div key={index} className="resume-item">
@@ -80,7 +80,7 @@ export function ResumeSection({ resume, sectionId }: SectionProps) {
       )
     case 'experience':
       return (
-        <section>
+        <section data-section={sectionId}>
           <h2>{SECTION_HEADINGS[sectionId]}</h2>
           {resume.experience.filter(hasExperienceItem).map((item, index) => (
             <div key={index} className="resume-item">
@@ -102,7 +102,7 @@ export function ResumeSection({ resume, sectionId }: SectionProps) {
       )
     case 'projects':
       return (
-        <section>
+        <section data-section={sectionId}>
           <h2>{SECTION_HEADINGS[sectionId]}</h2>
           {resume.projects.filter(hasProjectItem).map((item, index) => (
             <div key={index} className="resume-item">
@@ -124,7 +124,7 @@ export function ResumeSection({ resume, sectionId }: SectionProps) {
       )
     case 'skills':
       return (
-        <section>
+        <section data-section={sectionId}>
           <h2>{SECTION_HEADINGS[sectionId]}</h2>
           <div className="resume-skill-grid">
             {resume.skills.languages.length > 0 ? <p><strong>Languages:</strong> {resume.skills.languages.join(', ')}</p> : null}
@@ -136,7 +136,7 @@ export function ResumeSection({ resume, sectionId }: SectionProps) {
       )
     case 'certifications':
       return (
-        <section>
+        <section data-section={sectionId}>
           <h2>{SECTION_HEADINGS[sectionId]}</h2>
           <ul>
             {resume.certifications.filter(hasCertificationItem).map((item, index) => (
@@ -149,7 +149,7 @@ export function ResumeSection({ resume, sectionId }: SectionProps) {
       )
     case 'accomplishments':
       return (
-        <section>
+        <section data-section={sectionId}>
           <h2>{SECTION_HEADINGS[sectionId]}</h2>
           {resume.accomplishments.filter(hasAccomplishmentItem).map((item, index) => (
             <div key={index} className="resume-item">
@@ -169,7 +169,7 @@ export function ResumeSection({ resume, sectionId }: SectionProps) {
       )
     case 'activities':
       return (
-        <section>
+        <section data-section={sectionId}>
           <h2>{SECTION_HEADINGS[sectionId]}</h2>
           {resume.activities.filter(hasActivityItem).map((item, index) => (
             <div key={index} className="resume-item">
@@ -189,7 +189,7 @@ export function ResumeSection({ resume, sectionId }: SectionProps) {
       )
     case 'volunteering':
       return (
-        <section>
+        <section data-section={sectionId}>
           <h2>{SECTION_HEADINGS[sectionId]}</h2>
           {resume.volunteering.filter(hasVolunteeringItem).map((item, index) => (
             <div key={index} className="resume-item">
@@ -209,7 +209,7 @@ export function ResumeSection({ resume, sectionId }: SectionProps) {
       )
     case 'publications':
       return (
-        <section>
+        <section data-section={sectionId}>
           <h2>{SECTION_HEADINGS[sectionId]}</h2>
           {resume.publications.filter(hasPublicationItem).map((item, index) => (
             <div key={index} className="resume-item">

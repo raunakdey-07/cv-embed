@@ -3,7 +3,7 @@
 Versions are the SDK version, `CVEmbed.version`. The wire protocol has its own
 number; see [`docs/RELEASING.md`](docs/RELEASING.md).
 
-## Unreleased (2.2.0)
+## Unreleased (2.3.0)
 
 ### Fixed
 
@@ -39,6 +39,16 @@ number; see [`docs/RELEASING.md`](docs/RELEASING.md).
   the PDF.
 - Printing the builder or an embed prints the CV instead of the editor.
 
+- An unreadable saved CV can be downloaded, and a replaced one can be brought back
+  even after a reload.
+- SDK: one handler that throws no longer stops the others, or the frame's sizing.
+
+### Added
+
+- SDK: `sectionFocus` carries a stable `key`, and `focusSection` accepts it.
+- SDK: `issues` name their section and a stable `code`, instead of a guess from
+  the text.
+
 ### Changed
 
 - The preview shows the real A4 pages of the PDF, with the same line and page
@@ -47,6 +57,10 @@ number; see [`docs/RELEASING.md`](docs/RELEASING.md).
 - The Compact template has two columns in the PDF too.
 - A calmer look: one plain panel for each section, soft fields without outlines,
   and a highlight only on the field in use.
+- SDK: `on` adds a handler. It used to replace the one that was there. `off` with
+  no handler still removes them all.
+- SDK: `resumeId` is only a name for the frame, returned in `ready`. It never
+  loaded anything, although the documentation said so.
 - `sdk.js` is 9.5 kB gzipped, down from 20.4 kB.
 - The preview, the section tabs and Export stay on screen while the form scrolls.
 - "Export PDF" is one labelled button at the top. Its arrow holds Word and JSON.

@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { encodeResumeForUrl } from '../../src/lib/utils'
 import { createEmptyResume } from '../../src/types/resume'
@@ -123,4 +124,33 @@ test('importing a file over a saved CV can be undone', async ({ context }) => {
 
   await page.getByRole('button', { name: 'Bring my old CV back' }).click()
   await expect(nameField(page)).toHaveValue('My own CV')
+})
+
+test('a replaced CV can be brought back after a reload, until it is let go', async ({ context }) => {
+  const page = await openWithSavedCv(context, 'My own CV')
+  await page.goto('about:blank')
+  await page.goto(linkTo('Someone else'))
+  await page.getByRole('button', { name: 'Use this one' }).click()
+  await expect.poll(() => savedName(page)).toBe('Someone else')
+
+  await page.reload()
+  await page.getByRole('button', { name: 'Bring my old CV back' }).click()
+  await expect(nameField(page)).toHaveValue('My own CV')
+  await expect.poll(() => savedName(page)).toBe('My own CV')
+
+  await page.reload()
+  await expect(nameField(page)).toHaveValue('My own CV')
+  await expect(page.getByRole('button', { name: 'Bring my old CV back' })).toHaveCount(0)
+})
+
+test('data that could not be read can be downloaded, exactly as it was', async ({ page }) => {
+  const broken = '{"basics":{"name":"From another version"},"education":5}'
+  await page.goto('/example-host.html')
+  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [DRAFT_KEY, broken])
+  await page.goto('/builder')
+
+  const download = page.waitForEvent('download')
+  await page.getByRole('alert').getByRole('button', { name: 'Download the old data' }).click()
+  expect(await readFile(await (await download).path(), 'utf8')).toBe(broken)
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => key.includes('unreadable')))).toEqual([])
 })

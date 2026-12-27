@@ -87,8 +87,8 @@ it from `onReady` without a guard: replacing the CV fires `ready` again.
 const embed = CVEmbed.render({
   target: '#resume-container',        // selector or element, required
   baseUrl: 'https://your-domain.com', // origin serving /embed/:id
-  resumeId: undefined,                // or resumeId, or one of resumeData
-  resumeData: {/* normalized resume JSON */},
+  resumeData: {/* a CV-Embed document */},
+  resumeId: 'ada',                    // optional name for this frame, returned in ready
   width: '100%',
   height: 1100,                       // starting height; autoHeight takes over
   title: 'Resume of Ada Lovelace',    // iframe title, used by screen readers
@@ -117,8 +117,9 @@ embed.isReady();                                   // has the frame handshaken?
 // nothing. An update that resolves to the same URL does not reload.
 embed.update({ resumeData: next });
 embed.send('focusSection', { section: 'Projects' });
-embed.on('onError', ({ code, message }) => {});    // register later
-embed.off('onError');
+const report = ({ code, message }) => {};
+embed.on('onError', report);                       // adds to the ones above
+embed.off('onError', report);                      // or off('onError') for all
 embed.destroy();
 ```
 
@@ -131,7 +132,7 @@ Notes:
 - `options.lockedTemplate`: lock render template to `minimal` or `compact`.
 - `options.disableDownload`: force hide builder CTA.
 - `options.eventTargetOrigin`: explicit `postMessage` target origin. The SDK defaults to the host page origin. Setting it to an origin other than the host page's makes the browser drop every event, so the bridge goes quiet with no error.
-- `theme.fontScale`: scale resume typography (0.9 - 1.25). Accepted, but it does not change the text size yet.
+- `theme.fontScale`: scale resume typography (0.9 - 1.25).
 - `theme.radius`: host border radius token (4 - 14).
 
 `CVEmbed.version` is the SDK version. `CVEmbed.protocolVersion` is the message

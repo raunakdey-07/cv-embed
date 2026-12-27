@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { isBlankResume } from '../../lib/contentChecks'
-import { backupDraft, loadDraft, onDraftSavedElsewhere, saveDraft, type DraftLoadStatus } from '../../lib/storage'
+import { backupDraft, discardBackup, loadBackup, loadDraft, onDraftSavedElsewhere, saveDraft, type DraftLoadStatus } from '../../lib/storage'
 import { decodeResumeFromUrl, getResumeDataFromUrl, withUpdatedTimestamp } from '../../lib/utils'
 import { createEmptyResume, type Resume } from '../../types/resume'
 
@@ -22,6 +22,7 @@ interface InitialDraft {
   resume: Resume
   /** The saved CV a link was opened on top of. */
   own: Resume | null
+  incoming: IncomingState
   /** Whether `resume` is already what storage holds, so there is nothing to save. */
   clean: boolean
   status: DraftLoadStatus
@@ -49,12 +50,16 @@ function loadInitialDraft(): InitialDraft {
 
   if (linked) {
     const own = saved.resume && !isBlankResume(saved.resume) && !sameContent(saved.resume, linked) ? saved.resume : null
-    return { resume: linked, own, clean: false, status: saved.status, preserved: saved.preserved }
+    return { resume: linked, own, incoming: own ? 'choose' : 'none', clean: false, status: saved.status, preserved: saved.preserved }
   }
+
+  // A CV that was replaced can still be brought back after a reload.
+  const backup = saved.resume ? loadBackup() : null
 
   return {
     resume: saved.resume ?? createEmptyResume(),
-    own: null,
+    own: backup,
+    incoming: backup ? 'replaced' : 'none',
     clean: true,
     status: saved.status,
     preserved: saved.preserved,
@@ -91,7 +96,7 @@ export function useDraft(): DraftController {
   const [initial] = useState(loadInitialDraft)
   const [resume, setResume] = useState(initial.resume)
   const [own, setOwn] = useState(initial.own)
-  const [incoming, setIncoming] = useState<IncomingState>(initial.own ? 'choose' : 'none')
+  const [incoming, setIncoming] = useState(initial.incoming)
   const [savedAt, setSavedAt] = useState(() => Date.now())
   const [stored, setStored] = useState<Stored>({
     resume: initial.clean ? initial.resume : null,
@@ -166,6 +171,7 @@ export function useDraft(): DraftController {
 
   const undoReplace = useCallback(() => {
     if (!own) return
+    discardBackup()
     // Storage may already hold the replacement, so this has to be saved again.
     setStored({ resume: null, outcome: 'saved' })
     setResume(own)
@@ -174,6 +180,7 @@ export function useDraft(): DraftController {
   }, [own])
 
   const dismiss = useCallback(() => {
+    discardBackup()
     setOwn(null)
     setIncoming('none')
   }, [])

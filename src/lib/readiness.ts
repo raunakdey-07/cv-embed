@@ -1,5 +1,4 @@
-import type { BuilderSectionId } from './nextAction'
-import type { Resume } from '../types/resume'
+import type { Resume, ResumeSectionKey } from '../types/resume'
 
 export type Readiness = ReturnType<typeof measureReadiness>
 
@@ -33,7 +32,7 @@ export function measureReadiness(resume: Resume) {
   }
 
   const basicsCoreReady = hasText(resume.basics.name) && (hasText(resume.basics.email) || hasText(resume.basics.phone))
-  const essentialChecks: Array<{ section: BuilderSectionId; ready: boolean }> = [
+  const essentialChecks: Array<{ section: 'basics' | ResumeSectionKey; ready: boolean }> = [
     { section: 'basics', ready: basicsCoreReady },
   ]
   if (visibleSections.education) {
