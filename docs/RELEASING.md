@@ -97,8 +97,14 @@ the numbers in `docs/PERFORMANCE.md`, as with any other performance decision.
 Dependabot opens its pull requests once a month, grouped, and at once for a
 security fix. When CI is green, merge them. Nothing has to be rebuilt by hand.
 
-Node is the one thing it does not follow. Each year or two, change `.nvmrc`,
-`engines` and `@types/node` together. Node 26 is supported until April 2029.
+It leaves out three major updates, which need a person:
+
+- **Node.** Each year or two, change `.nvmrc`, `engines` and `@types/node`
+  together. Node 26 is supported until April 2029.
+- **TypeScript.** Wait until `typescript-eslint` supports the new version. This
+  shows its range: `npm view typescript-eslint peerDependencies.typescript`
+- **Fonts (`@fontsource`).** Version 6 has only `.woff2` files, which the PDF
+  renderer cannot read. Version 5 keeps working, so there is no need to move.
 
 ## Release checklist
 
