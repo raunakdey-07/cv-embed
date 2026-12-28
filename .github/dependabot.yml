@@ -20,6 +20,12 @@ updates:
       # The types follow the Node version in .nvmrc, not the newest Node.
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
+      # Version 6 has no .woff files, and the PDF renderer cannot read .woff2.
+      - dependency-name: '@fontsource/*'
+        update-types: ['version-update:semver-major']
+      # typescript-eslint has to support a new TypeScript first, or linting stops.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
     groups:
       security:
         applies-to: security-updates
