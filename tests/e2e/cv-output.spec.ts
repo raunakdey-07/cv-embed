@@ -65,6 +65,13 @@ test('an embed shows only the paper, on light and dark hosts', async ({ page }) 
   }
 })
 
+test('a link typed without https is on the CV and opens the right page', async ({ page }) => {
+  const resume = sampleResume()
+  resume.basics.links = [{ label: 'LinkedIn', url: 'linkedin.com/in/me' }]
+  await page.goto(embedLink(resume))
+  await expect(page.getByRole('link', { name: 'LinkedIn' })).toHaveAttribute('href', 'https://linkedin.com/in/me')
+})
+
 test('empty parts leave no placeholder words on the CV', async ({ page }) => {
   const resume = sampleResume()
   resume.education[0].institution = ''

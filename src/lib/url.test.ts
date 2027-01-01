@@ -12,12 +12,25 @@ describe('resume URL safety', () => {
   })
 
   it.each([
+    ['linkedin.com/in/me', 'https://linkedin.com/in/me'],
+    [' www.example.co.uk ', 'https://www.example.co.uk'],
+    ['github.com?tab=repositories', 'https://github.com?tab=repositories'],
+  ])('completes an address typed without https: %s', (value, url) => {
+    expect(getSafeExternalUrl(value)).toBe(url)
+  })
+
+  it.each([
     'javascript:alert(1)',
+    'javascript:example.com/alert(1)',
     'data:text/html,hello',
     'file:///etc/passwd',
     'mailto:test@example.com',
-    'www.example.com',
     'not a url',
+    'me@example.com',
+    'example',
+    'example.com is mine',
+    '//example.com',
+    '-example.com',
   ])('rejects non-web URL: %s', (value) => {
     expect(getSafeExternalUrl(value)).toBe('')
   })

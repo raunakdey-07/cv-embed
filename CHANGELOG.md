@@ -7,6 +7,9 @@ number; see [`docs/RELEASING.md`](docs/RELEASING.md).
 
 ### Fixed
 
+- A link typed without `https://`, such as `linkedin.com/in/me`, works. It was left
+  out of the preview and the PDF, and had no address in Word.
+- Word leaves out a header link whose address cannot be read, as the PDF does.
 - In some formats, the preview broke a page at a different line than the PDF, and
   after a page break it sat up to 5 points too high. Now every line is in the same
   place in both.
