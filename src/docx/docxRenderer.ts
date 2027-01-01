@@ -302,25 +302,15 @@ function createResumeDocxDocument(resume: Resume): Document {
 
   const linkRuns: Array<TextRun | ExternalHyperlink> = []
   resume.basics.links
-    .filter((link) => !!link.url)
+    .filter((link) => getSafeExternalUrl(link.url))
     .forEach((link, index) => {
       if (index > 0) {
         linkRuns.push(new TextRun({ text: ' • ', size: toDocxFontSize(options.fontSize), font: toDocxFontFamily(options.fontFamily) }))
       }
 
-      const safeUrl = getSafeExternalUrl(link.url)
-      if (!safeUrl) {
-        linkRuns.push(new TextRun({
-          text: linkValue(link.label, link.url),
-          size: toDocxFontSize(options.fontSize),
-          font: toDocxFontFamily(options.fontFamily),
-        }))
-        return
-      }
-
       linkRuns.push(
         new ExternalHyperlink({
-          link: safeUrl,
+          link: getSafeExternalUrl(link.url),
           children: [
             new TextRun({
               text: linkValue(link.label, link.url),

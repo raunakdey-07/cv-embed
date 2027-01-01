@@ -31,6 +31,14 @@ async function render(data: unknown) {
 }
 
 describe('DOCX export', () => {
+  it('links a header address typed without https, and leaves out one it cannot read', async () => {
+    const { document } = await render({
+      basics: { name: 'Ada', links: [{ label: 'LinkedIn', url: 'linkedin.com/in/ada' }, { label: 'Website', url: 'ask me' }] },
+    })
+    expect(document).toMatch(/<w:hyperlink [^>]*>(?:(?!<\/w:hyperlink>).)*LinkedIn/)
+    expect(document).not.toContain('Website')
+  })
+
   it('writes the content a reader needs, in section order', async () => {
     const { document } = await render({
       basics: { name: 'Ada Lovelace', summary: 'Writes programs.' },
